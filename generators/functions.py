@@ -5,6 +5,148 @@ from models import Uppgift
 from utils import formatera_polynom
 
 
+def _applicera_koordinatsystem(
+    fig: go.Figure,
+    x_range: list[float],
+    y_range: list[float],
+    x_dtick: int = 1,
+    y_dtick: int = 1,
+    height: int = 350,
+) -> go.Figure:
+    """Formaterar ett Plotly-diagram med axelpilar, gradstreck och numrering direkt på axlarna."""
+    x_min, x_max = x_range
+    y_min, y_max = y_range
+
+    # Placera axlarna vid 0 om 0 ligger inom intervallet, annars vid närmaste kant
+    x_axel = min(max(0, x_min), x_max)
+    y_axel = min(max(0, y_min), y_max)
+
+    # Beräkna vilka heltal/steg som ska märkas ut på respektive axel
+    x_start = int(np.ceil(x_min / x_dtick)) * x_dtick
+    x_ticks = [
+        v for v in range(x_start, int(np.floor(x_max)) + 1, x_dtick)
+        if v != x_axel and x_min < v < x_max
+    ]
+
+    y_start = int(np.ceil(y_min / y_dtick)) * y_dtick
+    y_ticks = [
+        v for v in range(y_start, int(np.floor(y_max)) + 1, y_dtick)
+        if v != y_axel and y_min < v < y_max
+    ]
+
+    # Rita små gradstreck direkt på axlarna
+    tick_halv_y = (y_max - y_min) * 0.015
+    tick_halv_x = (x_max - x_min) * 0.015
+    streck_x, streck_y = [], []
+
+    for xv in x_ticks:
+        streck_x.extend([xv, xv, None])
+        streck_y.extend([y_axel - tick_halv_y, y_axel + tick_halv_y, None])
+
+    for yv in y_ticks:
+        streck_x.extend([x_axel - tick_halv_x, x_axel + tick_halv_x, None])
+        streck_y.extend([yv, yv, None])
+
+    if streck_x:
+        fig.add_trace(
+            go.Scatter(
+                x=streck_x,
+                y=streck_y,
+                mode="lines",
+                line=dict(color="black", width=1.5),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+
+    # Rita x-axel och y-axel med pilar
+    fig.add_annotation(
+        x=x_max, y=y_axel,
+        ax=x_min, ay=y_axel,
+        xref="x", yref="y", axref="x", ayref="y",
+        showarrow=True, arrowhead=2, arrowsize=1.1, arrowwidth=1.8, arrowcolor="black",
+    )
+    fig.add_annotation(
+        x=x_axel, y=y_max,
+        ax=x_axel, ay=y_min,
+        xref="x", yref="y", axref="x", ayref="y",
+        showarrow=True, arrowhead=2, arrowsize=1.1, arrowwidth=1.8, arrowcolor="black",
+    )
+
+    # Etiketter 'x' och 'y' vid pilspetsarna
+    fig.add_annotation(
+        x=x_max, y=y_axel,
+        text="<b>x</b>",
+        showarrow=False,
+        xanchor="right", yanchor="bottom",
+        xshift=-2, yshift=6,
+        font=dict(size=13, color="black"),
+    )
+    fig.add_annotation(
+        x=x_axel, y=y_max,
+        text="<b>y</b>",
+        showarrow=False,
+        xanchor="left", yanchor="top",
+        xshift=8, yshift=-2,
+        font=dict(size=13, color="black"),
+    )
+
+    # Numrering direkt på x-axeln
+    for xv in x_ticks:
+        fig.add_annotation(
+            x=xv, y=y_axel,
+            text=str(xv).replace("-", "−"),
+            showarrow=False,
+            xanchor="center", yanchor="top",
+            yshift=-7,
+            font=dict(size=11, color="#222222"),
+            bgcolor="rgba(255, 255, 255, 0.75)",
+            borderpad=1,
+        )
+
+    # Numrering direkt på y-axeln
+    for yv in y_ticks:
+        fig.add_annotation(
+            x=x_axel, y=yv,
+            text=str(yv).replace("-", "−"),
+            showarrow=False,
+            xanchor="right", yanchor="middle",
+            xshift=-7,
+            font=dict(size=11, color="#222222"),
+            bgcolor="rgba(255, 255, 255, 0.75)",
+            borderpad=1,
+        )
+
+    fig.update_layout(
+        xaxis=dict(
+            range=[x_min, x_max],
+            dtick=x_dtick,
+            showgrid=True,
+            gridcolor="#e0e0e0",
+            gridwidth=1,
+            zeroline=False,
+            showticklabels=False,
+            fixedrange=True,
+        ),
+        yaxis=dict(
+            range=[y_min, y_max],
+            dtick=y_dtick,
+            showgrid=True,
+            gridcolor="#e0e0e0",
+            gridwidth=1,
+            zeroline=False,
+            showticklabels=False,
+            fixedrange=True,
+        ),
+        height=height,
+        margin=dict(l=15, r=15, t=15, b=15),
+        plot_bgcolor="white",
+        showlegend=False,
+        hovermode=False,
+    )
+    return fig
+
+
 def _formatera_olikhet_intervall(var: str, low_val: int, low_sluten: bool, high_val: int, high_sluten: bool) -> str:
     """Formaterar ett dubbelt intervall som t.ex. '2 ≤ x < 10'."""
     op1 = "≤" if low_sluten else "<"
@@ -32,20 +174,14 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
     """Räta linjens ekvation y = kx + m."""
     if niva == 1:
         typ = random.choice(['avlas_graf', 'punkt_pa_linje', 'skarning_axel', 'k_och_punkt', 'tva_punkter'])
-
         if typ == 'avlas_graf':
             k = random.choice([-3, -2, -1, 1, 2, 3])
             m = random.randint(-4, 4)
             x_vals = np.linspace(-5, 5, 100)
             y_vals = k * x_vals + m
-
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-            fig.update_layout(
-                xaxis=dict(title="x", range=[-5, 5], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                yaxis=dict(title="y", range=[-6, 6], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                height=340, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
-            )
+            _applicera_koordinatsystem(fig, x_range=[-5, 5], y_range=[-6, 6], x_dtick=1, y_dtick=1, height=340)
             return Uppgift(
                 info_text="Bestäm ekvationen för den räta linjen i diagrammet:",
                 plotly_fig=fig,
@@ -55,14 +191,12 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="Bestäm linjens lutning (k) och skärning med y-axeln (m) ur grafen."
             )
-
         elif typ == 'punkt_pa_linje':
             k = random.choice([-4, -3, -2, 2, 3, 4])
             m = random.choice([x for x in range(-7, 8) if x != 0])
             x_val = random.choice([x for x in range(-5, 6) if x != 0])
             y_val = k * x_val + m
             linje_str = f"y = {formatera_polynom([(k, 'x'), (m, '')])}"
-
             if random.choice(['berakna_y', 'berakna_x']) == 'berakna_y':
                 return Uppgift(
                     info_box_text=f"En rät linje har ekvationen {linje_str}. En punkt på linjen har x-koordinaten {x_val}.",
@@ -83,7 +217,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                     svarstyp="int",
                     undertext="Sätt in det givna y-värdet i linjens ekvation och lös ekvationen."
                 )
-
         elif typ == 'skarning_axel':
             axel = random.choice(['x', 'y'])
             if axel == 'x':
@@ -115,7 +248,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                     flera_labels=["x =", "y ="],
                     undertext="Fundera på vilket x-värde alla punkter på y-axeln har."
                 )
-
         elif typ == 'k_och_punkt':
             k = random.choice([-4, -3, -2, -1, 1, 2, 3, 4])
             m = random.randint(-6, 6)
@@ -130,7 +262,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="Sätt in k-värdet och punktens koordinater i räta linjens ekvation."
             )
-
         else:
             k = random.choice([-4, -3, -2, -1, 1, 2, 3, 4])
             m = random.randint(-6, 6)
@@ -146,7 +277,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="Bestäm först riktningskoefficienten k och därefter m-värdet."
             )
-
     else:
         typ = random.choice([
             'tva_punkter_brak',
@@ -155,7 +285,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
             'k_och_punkt_brak',
             'vinkelrat_linje'
         ])
-
         if typ == 'tva_punkter_brak':
             k_num = random.choice([-5, -3, -1, 1, 3, 5])
             k_den = 2
@@ -173,7 +302,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="Bestäm först riktningskoefficienten k och därefter m-värdet."
             )
-
         elif typ == 'parallell':
             k = random.choice([-3, -2, 2, 3, 4])
             m1 = random.randint(-5, 5)
@@ -190,7 +318,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="Jämför linjernas lutning."
             )
-
         elif typ == 'skarning_allman_form':
             a = random.choice([2, 3, 4])
             b = random.choice([-4, -3, -2, 2, 3, 4])
@@ -214,7 +341,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x =", "y ="],
                 undertext="Sätt in 0 för den variabel som är noll på axeln och lös ekvationen."
             )
-
         elif typ == 'vinkelrat_linje':
             k1 = random.choice([-2, 2])
             k2_num = 1 if k1 < 0 else -1
@@ -233,7 +359,6 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 svarstyp="ekvation_linje",
                 undertext="För vinkelräta linjer gäller k₁ · k₂ = −1."
             )
-
         else:
             k_num = random.choice([-3, -1, 1, 3])
             k_den = 2
@@ -262,7 +387,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
         sym = (r1 + r2) // 2
         b = -a * (r1 + r2)
         c = a * r1 * r2
-
         typ = random.choice(['symmetrilinje_nollstallen', 'avlas_c', 'symmetrilinje_graf', 'def_vardemangd_graf'])
         if typ == 'symmetrilinje_nollstallen':
             funk_str = f"f(x) = {formatera_polynom([(a, 'x^2'), (b, 'x'), (c, '')])}"
@@ -276,19 +400,16 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 undertext="Utnyttja parabelns symmetri. Skriv svaret som en ekvation (t.ex. x = 2)."
             )
         elif typ == 'avlas_c':
-            x_vals = np.linspace(sym - 4, sym + 4, 200)
+            x_min = min(-1, sym - 4)
+            x_max = max(1, sym + 4)
+            x_vals = np.linspace(x_min, x_max, 200)
             y_vals = a * x_vals**2 + b * x_vals + c
             y_min = min(-4, int(np.min(y_vals)) - 1)
             y_max = max(4, int(np.max(y_vals)) + 1)
-
             if abs(c) <= 10 and (y_max - y_min) <= 18:
                 fig = go.Figure()
                 fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-                fig.update_layout(
-                    xaxis=dict(title="x", range=[sym - 4, sym + 4], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                    yaxis=dict(title="y", range=[y_min, y_max], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                    height=350, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
-                )
+                _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
                 return Uppgift(
                     info_text="Bilden visar grafen till en andragradsfunktion på formen f(x) = ax² + bx + c:",
                     plotly_fig=fig,
@@ -298,14 +419,12 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                     svarstyp="int",
                     undertext="Fundera på vad f(0) blir."
                 )
-
         elif typ == 'def_vardemangd_graf':
             # Begränsad kurva med tydliga fyllda (sluten: ≤) och ofyllda (öppen: <) ändpunkter
             x_start = random.randint(1, 3)
             x_slut = x_start + random.randint(5, 8)
             x_sluten = random.choice([True, False])
             y_sluten = random.choice([True, False])
-
             # Väljer y-värden så att ändpunkterna direkt ger min- och maxvärde för y
             minskar = random.choice([True, False])
             if minskar:
@@ -332,7 +451,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 x=x_kurva, y=y_kurva, mode='lines',
                 line=dict(color='#d9534f', width=3), hoverinfo='skip'
             ))
-
             # Första ändpunkten: fylld = ≤ (ingår), ofylld = < (ingår inte)
             fig.add_trace(go.Scatter(
                 x=[x_start], y=[y_start], mode='markers',
@@ -343,7 +461,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 ),
                 hoverinfo='skip'
             ))
-
             # Andra ändpunkten
             fig.add_trace(go.Scatter(
                 x=[x_slut], y=[y_slut], mode='markers',
@@ -354,11 +471,13 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 ),
                 hoverinfo='skip'
             ))
-
-            fig.update_layout(
-                xaxis=dict(title="x", range=[0, x_slut + 2], dtick=1, zeroline=True, zerolinewidth=1.5, zerolinecolor='black', showgrid=True, gridcolor='#e8e8e8'),
-                yaxis=dict(title="y", range=[0, max(y_start, y_slut) + 2], dtick=1, zeroline=True, zerolinewidth=1.5, zerolinecolor='black', showgrid=True, gridcolor='#e8e8e8'),
-                height=360, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
+            _applicera_koordinatsystem(
+                fig,
+                x_range=[-1, x_slut + 2],
+                y_range=[-1, max(y_start, y_slut) + 2],
+                x_dtick=1,
+                y_dtick=1,
+                height=360,
             )
 
             sok_def = random.choice([True, False])
@@ -370,7 +489,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 ratt_svar = _formatera_olikhet_intervall("y", y_low, y_low_sluten, y_high, y_high_sluten)
                 alts = _bygg_olikhets_alternativ("y", y_low, y_low_sluten, y_high, y_high_sluten)
                 fraga_txt = "Vilken är funktionens värdemängd?"
-
             random.shuffle(alts)
             return Uppgift(
                 info_text=None,
@@ -383,15 +501,14 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 undertext="Definitionsmängden avser tillåtna x-värden, värdemängden avser möjliga y-värden."
             )
 
-        x_vals = np.linspace(sym - 4, sym + 4, 200)
+        x_min, x_max = sym - 4, sym + 4
+        x_vals = np.linspace(x_min, x_max, 200)
         y_vals = a * x_vals**2 + b * x_vals + c
+        y_min = min(-4, int(np.floor(np.min(y_vals))) - 1)
+        y_max = max(4, int(np.ceil(np.max(y_vals))) + 1)
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-        fig.update_layout(
-            xaxis=dict(title="x", range=[sym - 4, sym + 4], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-            yaxis=dict(title="y", dtick=2, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-            height=350, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
-        )
+        _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=2, height=350)
         return Uppgift(
             info_text="Studera andragradskurvan nedan:",
             plotly_fig=fig,
@@ -401,7 +518,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             svarstyp="ekvation_x",
             undertext="Skriv svaret som en ekvation (t.ex. x = 2)."
         )
-
     else:
         typ = random.choice([
             'andra_nollstallet',
@@ -412,7 +528,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             'skarning_linje_parabel',
             'graf_positiv_negativ'
         ])
-
         if typ == 'andra_nollstallet':
             sym = random.randint(-3, 4)
             avstand = random.randint(2, 5)
@@ -429,7 +544,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Utnyttja parabelns symmetri kring symmetrilinjen."
             )
-
         elif typ == 'extrempunkt_koordinater':
             # Bestäm extrempunktens koordinater (x, y)
             a = random.choice([1, -1])
@@ -449,7 +563,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x =", "y ="],
                 undertext="Börja med att bestämma x-koordinaten via symmetrilinjen och sätt sedan in i f(x)."
             )
-
         elif typ == 'extremvarde_algebraiskt':
             a = random.choice([1, -1])
             sym = random.randint(-4, 4)
@@ -467,7 +580,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Börja med att bestämma funktionens symmetrilinje."
             )
-
         elif typ == 'faktorform_nollstallen':
             a = random.choice([1, 2, -1, -2])
             r1 = random.choice([-4, -3, -2, -1, 1, 2, 3])
@@ -486,7 +598,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x₁ =", "x₂ ="],
                 undertext="Nollställena fås där f(x) = 0, dvs. när minst en faktor är lika med 0."
             )
-
         elif typ == 'parameter_genom_punkt':
             c_val = random.choice([-6, -4, -2, 1, 3, 5])
             a_val = random.choice([-5, -3, -2, 2, 3, 5])
@@ -502,7 +613,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Sätt in f(px) = py i funktionsuttrycket och lös ut a."
             )
-
         elif typ == 'skarning_linje_parabel':
             x1 = random.choice([-3, -2, -1, 1])
             x2 = random.choice([x for x in [-1, 1, 2, 3, 4] if x != x1])
@@ -522,7 +632,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x₁ =", "x₂ ="],
                 undertext="Sätt f(x) = g(x), samla allt i ett led och lös andragradsekvationen."
             )
-
         else:
             r1 = random.randint(-3, 0)
             r2 = r1 + random.choice([2, 3, 4])
@@ -530,20 +639,14 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             b = -a * (r1 + r2)
             c = a * r1 * r2
             sym = (r1 + r2) / 2.0
-
-            x_vals = np.linspace(sym - 4, sym + 4, 200)
+            x_min, x_max = sym - 4, sym + 4
+            x_vals = np.linspace(x_min, x_max, 200)
             y_vals = a * x_vals**2 + b * x_vals + c
             y_min = min(-5, int(np.min(y_vals)) - 1)
             y_max = max(5, int(np.max(y_vals)) + 1)
-
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-            fig.update_layout(
-                xaxis=dict(title="x", range=[sym - 4, sym + 4], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                yaxis=dict(title="y", range=[y_min, y_max], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                height=350, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
-            )
-
+            _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
             soker_positiv = a > 0
             if soker_positiv:
                 fraga_text = "För vilka x-värden gäller att f(x) > 0?"
@@ -564,7 +667,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                     f"x > {r2}"
                 ]
             random.shuffle(alts)
-
             return Uppgift(
                 info_text="Grafen visar funktionen y = f(x):",
                 plotly_fig=fig,
@@ -613,7 +715,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             else:
                 ff = round(1 - procent / 100, 2)
                 ratt = f"Minskar med {procent} % per år"
-
             alts = [
                 f"Ökar med {procent} % per år",
                 f"Minskar med {procent} % per år",
@@ -639,7 +740,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             'forandring_ur_formel',
             'byte_tidsenhet'
         ])
-
         if typ == 'baklanges_startvarde':
             start = random.choice([2000, 4000, 5000, 8000, 10000])
             p_var = random.choice([5, 10, 20])
@@ -659,7 +759,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 suffix="kr",
                 undertext="Ställ upp en ekvation med hjälp av förändringsfaktorn."
             )
-
         elif typ == 'potens_koeff':
             a = random.choice([2, 3, 4, 5])
             exp = random.choice([3, 4])
@@ -674,7 +773,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Isolera potensen innan du löser ekvationen."
             )
-
         elif typ == 'forandring_ur_formel':
             start = random.choice([500, 1200, 3500, 8000])
             procent = random.choice([6, 8, 12, 15, 25])
@@ -697,7 +795,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 suffix="%",
                 undertext=f"Förändringsfaktorn är {ff_str}. Jämför med 1."
             )
-
         elif typ == 'byte_tidsenhet':
             # Förändring per månad -> förändringsfaktor per år (12 månader)
             procent = random.choice([2, 3, 4, 5, 8, 10])
@@ -715,7 +812,6 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 tolerans=0.02,
                 undertext=f"Månadsförändringsfaktorn är {str(round(ff_manad, 2)).replace('.', ',')}. På 1 år (12 månader) upphöjs den till 12."
             )
-
         else:
             namnare = random.choice([2, 3])
             bas = random.randint(2, 5)
