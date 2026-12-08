@@ -11,128 +11,139 @@ def _applicera_koordinatsystem(
     y_range: list[float],
     x_dtick: int = 1,
     y_dtick: int = 1,
+    x_label_dtick: int | None = None,
+    y_label_dtick: int | None = None,
     height: int = 350,
 ) -> go.Figure:
-    """Formaterar ett Plotly-diagram med axelpilar, gradstreck och numrering direkt på axlarna."""
+    """Formaterar ett Plotly-diagram i samma stil som Ma1a med pilar, rutnät och siffror på axlarna."""
     x_min, x_max = x_range
     y_min, y_max = y_range
 
+    # Lägg till en liten marginal så att pilspetsar, 'x', 'y' och ändtal ryms väl innanför rutnätet
+    pad_x = x_dtick * 0.8
+    pad_y = y_dtick * 0.8
+    plot_x_min, plot_x_max = x_min - pad_x, x_max + pad_x
+    plot_y_min, plot_y_max = y_min - pad_y, y_max + pad_y
+
     # Placera axlarna vid 0 om 0 ligger inom intervallet, annars vid närmaste kant
-    x_axel = min(max(0, x_min), x_max)
-    y_axel = min(max(0, y_min), y_max)
+    x_axel = min(max(0, plot_x_min), plot_x_max)
+    y_axel = min(max(0, plot_y_min), plot_y_max)
 
-    # Beräkna vilka heltal/steg som ska märkas ut på respektive axel
-    x_start = int(np.ceil(x_min / x_dtick)) * x_dtick
+    # Välj lagom steg mellan siffrorna så att axlarna inte blir grötiga (rutnätet har fortfarande steg x_dtick/y_dtick)
+    if x_label_dtick is None:
+        span_x = x_max - x_min
+        if span_x >= 16:
+            x_label_dtick = 5 * x_dtick
+        elif span_x >= 8:
+            x_label_dtick = 2 * x_dtick
+        else:
+            x_label_dtick = x_dtick
+
+    if y_label_dtick is None:
+        span_y = y_max - y_min
+        if span_y >= 16:
+            y_label_dtick = 5 * y_dtick
+        elif span_y >= 8:
+            y_label_dtick = 2 * y_dtick
+        else:
+            y_label_dtick = y_dtick
+
+    # Beräkna vilka tal som ska märkas ut på respektive axel
+    x_start = int(np.ceil(x_min / x_label_dtick)) * x_label_dtick
     x_ticks = [
-        v for v in range(x_start, int(np.floor(x_max)) + 1, x_dtick)
-        if v != x_axel and x_min < v < x_max
+        v for v in range(x_start, int(np.floor(x_max)) + 1, x_label_dtick)
+        if v != x_axel
     ]
 
-    y_start = int(np.ceil(y_min / y_dtick)) * y_dtick
+    y_start = int(np.ceil(y_min / y_label_dtick)) * y_label_dtick
     y_ticks = [
-        v for v in range(y_start, int(np.floor(y_max)) + 1, y_dtick)
-        if v != y_axel and y_min < v < y_max
+        v for v in range(y_start, int(np.floor(y_max)) + 1, y_label_dtick)
+        if v != y_axel
     ]
-
-    # Rita små gradstreck direkt på axlarna
-    tick_halv_y = (y_max - y_min) * 0.015
-    tick_halv_x = (x_max - x_min) * 0.015
-    streck_x, streck_y = [], []
-
-    for xv in x_ticks:
-        streck_x.extend([xv, xv, None])
-        streck_y.extend([y_axel - tick_halv_y, y_axel + tick_halv_y, None])
-
-    for yv in y_ticks:
-        streck_x.extend([x_axel - tick_halv_x, x_axel + tick_halv_x, None])
-        streck_y.extend([yv, yv, None])
-
-    if streck_x:
-        fig.add_trace(
-            go.Scatter(
-                x=streck_x,
-                y=streck_y,
-                mode="lines",
-                line=dict(color="black", width=1.5),
-                hoverinfo="skip",
-                showlegend=False,
-            )
-        )
 
     # Rita x-axel och y-axel med pilar
     fig.add_annotation(
-        x=x_max, y=y_axel,
-        ax=x_min, ay=y_axel,
+        x=plot_x_max, y=y_axel,
+        ax=plot_x_min, ay=y_axel,
         xref="x", yref="y", axref="x", ayref="y",
-        showarrow=True, arrowhead=2, arrowsize=1.1, arrowwidth=1.8, arrowcolor="black",
+        showarrow=True, arrowhead=2, arrowsize=1.0, arrowwidth=2, arrowcolor="black",
     )
     fig.add_annotation(
-        x=x_axel, y=y_max,
-        ax=x_axel, ay=y_min,
+        x=x_axel, y=plot_y_max,
+        ax=x_axel, ay=plot_y_min,
         xref="x", yref="y", axref="x", ayref="y",
-        showarrow=True, arrowhead=2, arrowsize=1.1, arrowwidth=1.8, arrowcolor="black",
+        showarrow=True, arrowhead=2, arrowsize=1.0, arrowwidth=2, arrowcolor="black",
     )
 
-    # Etiketter 'x' och 'y' vid pilspetsarna
+    # Etikett 'x' under högra pilspetsen och 'y' till vänster om övre pilspetsen
     fig.add_annotation(
-        x=x_max, y=y_axel,
-        text="<b>x</b>",
+        x=plot_x_max, y=y_axel,
+        text="x",
         showarrow=False,
-        xanchor="right", yanchor="bottom",
-        xshift=-2, yshift=6,
+        xanchor="right", yanchor="top",
+        xshift=-2, yshift=-6,
         font=dict(size=13, color="black"),
     )
     fig.add_annotation(
-        x=x_axel, y=y_max,
-        text="<b>y</b>",
+        x=x_axel, y=plot_y_max,
+        text="y",
         showarrow=False,
-        xanchor="left", yanchor="top",
-        xshift=8, yshift=-2,
+        xanchor="right", yanchor="top",
+        xshift=-8, yshift=-1,
         font=dict(size=13, color="black"),
     )
 
-    # Numrering direkt på x-axeln
+    # Nolla i origo (nere till vänster om axelkorset)
+    if plot_x_min < 0 < plot_x_max and plot_y_min < 0 < plot_y_max:
+        fig.add_annotation(
+            x=0, y=0,
+            text="0",
+            showarrow=False,
+            xanchor="right", yanchor="top",
+            xshift=-6, yshift=-5,
+            font=dict(size=12, color="#111111"),
+        )
+
+    # Numrering direkt under x-axeln
     for xv in x_ticks:
         fig.add_annotation(
             x=xv, y=y_axel,
-            text=str(xv).replace("-", "−"),
+            text=str(xv),
             showarrow=False,
             xanchor="center", yanchor="top",
-            yshift=-7,
-            font=dict(size=11, color="#222222"),
-            bgcolor="rgba(255, 255, 255, 0.75)",
-            borderpad=1,
+            yshift=-6,
+            font=dict(size=12, color="#111111"),
         )
 
-    # Numrering direkt på y-axeln
+    # Numrering direkt till vänster om y-axeln
     for yv in y_ticks:
         fig.add_annotation(
             x=x_axel, y=yv,
-            text=str(yv).replace("-", "−"),
+            text=str(yv),
             showarrow=False,
             xanchor="right", yanchor="middle",
             xshift=-7,
-            font=dict(size=11, color="#222222"),
-            bgcolor="rgba(255, 255, 255, 0.75)",
-            borderpad=1,
+            font=dict(size=12, color="#111111"),
         )
 
     fig.update_layout(
         xaxis=dict(
-            range=[x_min, x_max],
+            range=[plot_x_min, plot_x_max],
+            tick0=0,
             dtick=x_dtick,
             showgrid=True,
-            gridcolor="#e0e0e0",
+            gridcolor="#d3d3d3",
             gridwidth=1,
             zeroline=False,
             showticklabels=False,
             fixedrange=True,
         ),
         yaxis=dict(
-            range=[y_min, y_max],
+            range=[plot_y_min, plot_y_max],
+            tick0=0,
             dtick=y_dtick,
             showgrid=True,
-            gridcolor="#e0e0e0",
+            gridcolor="#d3d3d3",
             gridwidth=1,
             zeroline=False,
             showticklabels=False,
@@ -141,6 +152,7 @@ def _applicera_koordinatsystem(
         height=height,
         margin=dict(l=15, r=15, t=15, b=15),
         plot_bgcolor="white",
+        paper_bgcolor="white",
         showlegend=False,
         hovermode=False,
     )
@@ -177,11 +189,11 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
         if typ == 'avlas_graf':
             k = random.choice([-3, -2, -1, 1, 2, 3])
             m = random.randint(-4, 4)
-            x_vals = np.linspace(-5, 5, 100)
+            x_vals = np.linspace(-5.8, 5.8, 200)
             y_vals = k * x_vals + m
             fig = go.Figure()
-            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-            _applicera_koordinatsystem(fig, x_range=[-5, 5], y_range=[-6, 6], x_dtick=1, y_dtick=1, height=340)
+            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
+            _applicera_koordinatsystem(fig, x_range=[-5, 5], y_range=[-6, 6], x_dtick=1, y_dtick=1, height=350)
             return Uppgift(
                 info_text="Bestäm ekvationen för den räta linjen i diagrammet:",
                 plotly_fig=fig,
@@ -402,13 +414,13 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
         elif typ == 'avlas_c':
             x_min = min(-1, sym - 4)
             x_max = max(1, sym + 4)
-            x_vals = np.linspace(x_min, x_max, 200)
+            x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
             y_vals = a * x_vals**2 + b * x_vals + c
             y_min = min(-4, int(np.min(y_vals)) - 1)
             y_max = max(4, int(np.max(y_vals)) + 1)
             if abs(c) <= 10 and (y_max - y_min) <= 18:
                 fig = go.Figure()
-                fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
+                fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
                 _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
                 return Uppgift(
                     info_text="Bilden visar grafen till en andragradsfunktion på formen f(x) = ax² + bx + c:",
@@ -430,7 +442,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             if minskar:
                 y_start = random.randint(7, 10)
                 y_slut = random.randint(1, 4)
-                # (x_start, y_start) är vänster/övre punkt, (x_slut, y_slut) är höger/undre punkt
                 p1_sluten, p2_sluten = x_sluten, y_sluten
                 y_low, y_high = y_slut, y_start
                 y_low_sluten, y_high_sluten = p2_sluten, p1_sluten
@@ -449,7 +460,7 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             fig = go.Figure()
             fig.add_trace(go.Scatter(
                 x=x_kurva, y=y_kurva, mode='lines',
-                line=dict(color='#d9534f', width=3), hoverinfo='skip'
+                line=dict(color='#d9534f', width=2.5), hoverinfo='skip'
             ))
             # Första ändpunkten: fylld = ≤ (ingår), ofylld = < (ingår inte)
             fig.add_trace(go.Scatter(
@@ -473,8 +484,8 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             ))
             _applicera_koordinatsystem(
                 fig,
-                x_range=[-1, x_slut + 2],
-                y_range=[-1, max(y_start, y_slut) + 2],
+                x_range=[0, x_slut + 1],
+                y_range=[0, max(y_start, y_slut) + 1],
                 x_dtick=1,
                 y_dtick=1,
                 height=360,
@@ -502,13 +513,13 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             )
 
         x_min, x_max = sym - 4, sym + 4
-        x_vals = np.linspace(x_min, x_max, 200)
+        x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
         y_vals = a * x_vals**2 + b * x_vals + c
         y_min = min(-4, int(np.floor(np.min(y_vals))) - 1)
         y_max = max(4, int(np.ceil(np.max(y_vals))) + 1)
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-        _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=2, height=350)
+        fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
+        _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
         return Uppgift(
             info_text="Studera andragradskurvan nedan:",
             plotly_fig=fig,
@@ -545,7 +556,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 undertext="Utnyttja parabelns symmetri kring symmetrilinjen."
             )
         elif typ == 'extrempunkt_koordinater':
-            # Bestäm extrempunktens koordinater (x, y)
             a = random.choice([1, -1])
             sym = random.randint(-4, 4)
             p = -2 * sym
@@ -640,12 +650,12 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             c = a * r1 * r2
             sym = (r1 + r2) / 2.0
             x_min, x_max = sym - 4, sym + 4
-            x_vals = np.linspace(x_min, x_max, 200)
+            x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
             y_vals = a * x_vals**2 + b * x_vals + c
             y_min = min(-5, int(np.min(y_vals)) - 1)
             y_max = max(5, int(np.max(y_vals)) + 1)
             fig = go.Figure()
-            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
+            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
             _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
             soker_positiv = a > 0
             if soker_positiv:
