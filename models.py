@@ -1,12 +1,13 @@
 from dataclasses import dataclass, field
 from typing import Any, List, Optional
 
+
 @dataclass
 class Uppgift:
     fraga: str
     ratt_svar: Any
-    input_typ: str = "text"          # "text", "flera_text", "radio"
-    svarstyp: str = "float"          # "int", "float", "procent", "string", "string_math", "ekvation_x", "ekvation_linje", "array_float", "ekvationssystem", "punkt", "ordered_float"
+    input_typ: str = "text"          # "text", "flera_text", "radio", "selectbox"
+    svarstyp: str = "float"          # "int", "float", "procent", "string", "string_math", "faktoriserad", "potensform", "ekvation_x", "ekvation_linje", "array_float", "ekvationssystem", "punkt", "ordered_float"
     info_text: Optional[str] = None
     latex_text: Optional[str] = None
     info_box_text: Optional[str] = None
