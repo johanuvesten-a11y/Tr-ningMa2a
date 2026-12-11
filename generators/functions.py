@@ -18,17 +18,14 @@ def _applicera_koordinatsystem(
     """Formaterar ett Plotly-diagram i samma stil som Ma1a med pilar, rutnät och siffror på axlarna."""
     x_min, x_max = x_range
     y_min, y_max = y_range
-
     # Lägg till en liten marginal så att pilspetsar, 'x', 'y' och ändtal ryms väl innanför rutnätet
     pad_x = x_dtick * 0.8
     pad_y = y_dtick * 0.8
     plot_x_min, plot_x_max = x_min - pad_x, x_max + pad_x
     plot_y_min, plot_y_max = y_min - pad_y, y_max + pad_y
-
     # Placera axlarna vid 0 om 0 ligger inom intervallet, annars vid närmaste kant
     x_axel = min(max(0, plot_x_min), plot_x_max)
     y_axel = min(max(0, plot_y_min), plot_y_max)
-
     # Välj lagom steg mellan siffrorna så att axlarna inte blir grötiga (rutnätet har fortfarande steg x_dtick/y_dtick)
     if x_label_dtick is None:
         span_x = x_max - x_min
@@ -38,7 +35,6 @@ def _applicera_koordinatsystem(
             x_label_dtick = 2 * x_dtick
         else:
             x_label_dtick = x_dtick
-
     if y_label_dtick is None:
         span_y = y_max - y_min
         if span_y >= 16:
@@ -47,20 +43,17 @@ def _applicera_koordinatsystem(
             y_label_dtick = 2 * y_dtick
         else:
             y_label_dtick = y_dtick
-
     # Beräkna vilka tal som ska märkas ut på respektive axel
     x_start = int(np.ceil(x_min / x_label_dtick)) * x_label_dtick
     x_ticks = [
         v for v in range(x_start, int(np.floor(x_max)) + 1, x_label_dtick)
         if v != x_axel
     ]
-
     y_start = int(np.ceil(y_min / y_label_dtick)) * y_label_dtick
     y_ticks = [
         v for v in range(y_start, int(np.floor(y_max)) + 1, y_label_dtick)
         if v != y_axel
     ]
-
     # Rita x-axel och y-axel med pilar
     fig.add_annotation(
         x=plot_x_max, y=y_axel,
@@ -74,7 +67,6 @@ def _applicera_koordinatsystem(
         xref="x", yref="y", axref="x", ayref="y",
         showarrow=True, arrowhead=2, arrowsize=1.0, arrowwidth=2, arrowcolor="black",
     )
-
     # Etikett 'x' under högra pilspetsen och 'y' till vänster om övre pilspetsen
     fig.add_annotation(
         x=plot_x_max, y=y_axel,
@@ -92,7 +84,6 @@ def _applicera_koordinatsystem(
         xshift=-8, yshift=-1,
         font=dict(size=13, color="black"),
     )
-
     # Nolla i origo (nere till vänster om axelkorset)
     if plot_x_min < 0 < plot_x_max and plot_y_min < 0 < plot_y_max:
         fig.add_annotation(
@@ -103,7 +94,6 @@ def _applicera_koordinatsystem(
             xshift=-6, yshift=-5,
             font=dict(size=12, color="#111111"),
         )
-
     # Numrering direkt under x-axeln
     for xv in x_ticks:
         fig.add_annotation(
@@ -114,7 +104,6 @@ def _applicera_koordinatsystem(
             yshift=-6,
             font=dict(size=12, color="#111111"),
         )
-
     # Numrering direkt till vänster om y-axeln
     for yv in y_ticks:
         fig.add_annotation(
@@ -125,7 +114,6 @@ def _applicera_koordinatsystem(
             xshift=-7,
             font=dict(size=12, color="#111111"),
         )
-
     fig.update_layout(
         xaxis=dict(
             range=[plot_x_min, plot_x_max],
@@ -157,6 +145,31 @@ def _applicera_koordinatsystem(
         hovermode=False,
     )
     return fig
+
+
+def _formatera_linje_ekv(k_num: int, k_den: int, m: int) -> str:
+    """Formaterar en rät linjes ekvation snyggt (utan '+-', '+0' eller '1x') och SymPy-kompatibelt."""
+    if k_den == 1:
+        if k_num == 1:
+            k_del = "x"
+        elif k_num == -1:
+            k_del = "-x"
+        else:
+            k_del = f"{k_num}x"
+    else:
+        k_del = f"({k_num}/{k_den})x"
+    if m == 0:
+        return f"y = {k_del}"
+    if m > 0:
+        return f"y = {k_del} + {m}"
+    return f"y = {k_del} - {abs(m)}"
+
+
+def _formatera_tal_sv(val: float) -> str:
+    """Formaterar heltal utan '.0' och decimaltal med svenskt decimalkomma."""
+    if abs(val - round(val)) < 1e-9:
+        return str(int(round(val)))
+    return f"{val:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def _formatera_olikhet_intervall(var: str, low_val: int, low_sluten: bool, high_val: int, high_sluten: bool) -> str:
@@ -198,7 +211,7 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 info_text="Bestäm ekvationen för den räta linjen i diagrammet:",
                 plotly_fig=fig,
                 fraga="Skriv linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y={k}x+{m}",
+                ratt_svar=_formatera_linje_ekv(k, 1, m),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="Bestäm linjens lutning (k) och skärning med y-axeln (m) ur grafen."
@@ -269,7 +282,7 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 info_box_text=f"En rät linje har riktningskoefficienten k = {k} och går genom punkten ({px}, {py}).",
                 info_box_style="blue",
                 fraga="Bestäm linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y={k}x+{m}",
+                ratt_svar=_formatera_linje_ekv(k, 1, m),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="Sätt in k-värdet och punktens koordinater i räta linjens ekvation."
@@ -284,7 +297,7 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 info_box_text=f"En rät linje går genom punkterna ({x1}, {y1}) och ({x2}, {y2}).",
                 info_box_style="blue",
                 fraga="Bestäm linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y={k}x+{m}",
+                ratt_svar=_formatera_linje_ekv(k, 1, m),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="Bestäm först riktningskoefficienten k och därefter m-värdet."
@@ -309,7 +322,7 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 info_box_text=f"En rät linje går genom punkterna ({x1}, {y1}) och ({x2}, {y2}).",
                 info_box_style="blue",
                 fraga="Bestäm linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y=({k_num}/{k_den})x+{m}",
+                ratt_svar=_formatera_linje_ekv(k_num, k_den, m),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="Bestäm först riktningskoefficienten k och därefter m-värdet."
@@ -318,17 +331,17 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
             k = random.choice([-3, -2, 2, 3, 4])
             m1 = random.randint(-5, 5)
             m2 = random.choice([x for x in range(-6, 7) if x != m1])
-            px = random.randint(-3, 3)
+            px = random.choice([-3, -2, -1, 1, 2, 3])
             py = k * px + m2
             linje1_str = f"y = {formatera_polynom([(k, 'x'), (m1, '')])}"
             return Uppgift(
                 info_box_text=f"En rät linje L är parallell med linjen {linje1_str} och går genom punkten ({px}, {py}).",
                 info_box_style="blue",
                 fraga="Bestäm ekvationen för linjen L på formen y = kx + m:",
-                ratt_svar=f"y={k}x+{m2}",
+                ratt_svar=_formatera_linje_ekv(k, 1, m2),
                 input_typ="text",
                 svarstyp="ekvation_linje",
-                undertext="Jämför linjernas lutning."
+                undertext="Parallella linjer har samma riktningskoefficient k."
             )
         elif typ == 'skarning_allman_form':
             a = random.choice([2, 3, 4])
@@ -354,19 +367,19 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
                 undertext="Sätt in 0 för den variabel som är noll på axeln och lös ekvationen."
             )
         elif typ == 'vinkelrat_linje':
-            k1 = random.choice([-2, 2])
+            k1 = random.choice([-3, -2, 2, 3])
             k2_num = 1 if k1 < 0 else -1
-            k2_den = 2
+            k2_den = abs(k1)
             m1 = random.randint(-4, 4)
             m2 = random.randint(-4, 4)
-            px = random.choice([-4, -2, 2, 4])
+            px = k2_den * random.choice([-2, -1, 1, 2])
             py = (k2_num * px) // k2_den + m2
             linje1_str = f"y = {formatera_polynom([(k1, 'x'), (m1, '')])}"
             return Uppgift(
                 info_box_text=f"En rät linje är vinkelrät mot linjen {linje1_str} och går genom punkten ({px}, {py}).",
                 info_box_style="blue",
                 fraga="Bestäm linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y=({k2_num}/{k2_den})x+{m2}",
+                ratt_svar=_formatera_linje_ekv(k2_num, k2_den, m2),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="För vinkelräta linjer gäller k₁ · k₂ = −1."
@@ -374,16 +387,15 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
         else:
             k_num = random.choice([-3, -1, 1, 3])
             k_den = 2
-            k_val = k_num / k_den
             m = random.randint(-5, 5)
             px = random.choice([-4, -2, 2, 4])
-            py = int(k_val * px + m)
+            py = (k_num * px) // k_den + m
             k_str = f"{k_num}/{k_den}"
             return Uppgift(
                 info_box_text=f"En rät linje har riktningskoefficienten k = {k_str} och går genom punkten ({px}, {py}).",
                 info_box_style="blue",
                 fraga="Bestäm linjens ekvation på formen y = kx + m:",
-                ratt_svar=f"y=({k_num}/{k_den})x+{m}",
+                ratt_svar=_formatera_linje_ekv(k_num, k_den, m),
                 input_typ="text",
                 svarstyp="ekvation_linje",
                 undertext="Sätt in k-värdet och punktens koordinater för att bestämma m."
@@ -393,14 +405,14 @@ def skapa_rata_linjen_uppgift(niva: int) -> Uppgift:
 def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
     """Andragradsfunktioner, nollställen, symmetrilinje, extrempunkt, definitions-/värdemängd och grafer."""
     if niva == 1:
-        r1 = random.randint(-4, 2)
-        r2 = r1 + random.choice([2, 4, 6])
-        a = random.choice([1, -1])
-        sym = (r1 + r2) // 2
-        b = -a * (r1 + r2)
-        c = a * r1 * r2
         typ = random.choice(['symmetrilinje_nollstallen', 'avlas_c', 'symmetrilinje_graf', 'def_vardemangd_graf'])
         if typ == 'symmetrilinje_nollstallen':
+            r1 = random.randint(-4, 2)
+            r2 = r1 + random.choice([2, 4, 6])
+            a = random.choice([1, -1])
+            sym = (r1 + r2) // 2
+            b = -a * (r1 + r2)
+            c = a * r1 * r2
             funk_str = f"f(x) = {formatera_polynom([(a, 'x^2'), (b, 'x'), (c, '')])}"
             return Uppgift(
                 info_box_text=f"Andragradsfunktionen {funk_str} har nollställena x₁ = {r1} och x₂ = {r2}.",
@@ -412,51 +424,54 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 undertext="Utnyttja parabelns symmetri. Skriv svaret som en ekvation (t.ex. x = 2)."
             )
         elif typ == 'avlas_c':
-            x_min = min(-1, sym - 4)
-            x_max = max(1, sym + 4)
+            # Välj rötter så att |c| <= 6 och både y-skärning och extrempunkt syns tydligt
+            r1 = random.randint(-3, 1)
+            r2 = r1 + random.choice([2, 4])
+            a = random.choice([1, -1])
+            sym = (r1 + r2) // 2
+            b = -a * (r1 + r2)
+            c = a * r1 * r2
+            y_ext = a * (sym ** 2) + b * sym + c
+            x_min = min(-2, r1 - 1, sym - 3)
+            x_max = max(2, r2 + 1, sym + 3)
+            y_min = min(-3, y_ext - 1, c - 1)
+            y_max = max(3, y_ext + 1, c + 1)
             x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
             y_vals = a * x_vals**2 + b * x_vals + c
-            y_min = min(-4, int(np.min(y_vals)) - 1)
-            y_max = max(4, int(np.max(y_vals)) + 1)
-            if abs(c) <= 10 and (y_max - y_min) <= 18:
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
-                _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
-                return Uppgift(
-                    info_text="Bilden visar grafen till en andragradsfunktion på formen f(x) = ax² + bx + c:",
-                    plotly_fig=fig,
-                    fraga="Bestäm värdet på konstanten c:",
-                    ratt_svar=c,
-                    input_typ="text",
-                    svarstyp="int",
-                    undertext="Fundera på vad f(0) blir."
-                )
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
+            _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, y_label_dtick=1, height=350)
+            return Uppgift(
+                info_text="Bilden visar grafen till en andragradsfunktion på formen f(x) = ax² + bx + c:",
+                plotly_fig=fig,
+                fraga="Bestäm värdet på konstanten c:",
+                ratt_svar=c,
+                input_typ="text",
+                svarstyp="int",
+                undertext="Fundera på vad f(0) blir."
+            )
         elif typ == 'def_vardemangd_graf':
             # Begränsad kurva med tydliga fyllda (sluten: ≤) och ofyllda (öppen: <) ändpunkter
             x_start = random.randint(1, 3)
-            x_slut = x_start + random.randint(5, 8)
-            x_sluten = random.choice([True, False])
-            y_sluten = random.choice([True, False])
+            x_slut = x_start + random.randint(4, 6)
+            p1_sluten = random.choice([True, False])
+            p2_sluten = random.choice([True, False])
             # Väljer y-värden så att ändpunkterna direkt ger min- och maxvärde för y
             minskar = random.choice([True, False])
             if minskar:
-                y_start = random.randint(7, 10)
+                y_start = random.randint(6, 9)
                 y_slut = random.randint(1, 4)
-                p1_sluten, p2_sluten = x_sluten, y_sluten
                 y_low, y_high = y_slut, y_start
                 y_low_sluten, y_high_sluten = p2_sluten, p1_sluten
             else:
                 y_start = random.randint(1, 4)
-                y_slut = random.randint(7, 10)
-                p1_sluten, p2_sluten = y_sluten, x_sluten
+                y_slut = random.randint(6, 9)
                 y_low, y_high = y_start, y_slut
                 y_low_sluten, y_high_sluten = p1_sluten, p2_sluten
-
             # Mjuk kurva mellan (x_start, y_start) och (x_slut, y_slut)
             t = np.linspace(0, 1, 150)
             x_kurva = x_start + t * (x_slut - x_start)
             y_kurva = y_start + (y_slut - y_start) * (t ** 1.4)
-
             fig = go.Figure()
             fig.add_trace(go.Scatter(
                 x=x_kurva, y=y_kurva, mode='lines',
@@ -488,13 +503,14 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 y_range=[0, max(y_start, y_slut) + 1],
                 x_dtick=1,
                 y_dtick=1,
+                x_label_dtick=1,
+                y_label_dtick=1,
                 height=360,
             )
-
             sok_def = random.choice([True, False])
             if sok_def:
-                ratt_svar = _formatera_olikhet_intervall("x", x_start, x_sluten, x_slut, not x_sluten)
-                alts = _bygg_olikhets_alternativ("x", x_start, x_sluten, x_slut, not x_sluten)
+                ratt_svar = _formatera_olikhet_intervall("x", x_start, p1_sluten, x_slut, p2_sluten)
+                alts = _bygg_olikhets_alternativ("x", x_start, p1_sluten, x_slut, p2_sluten)
                 fraga_txt = "Vilken är funktionens definitionsmängd?"
             else:
                 ratt_svar = _formatera_olikhet_intervall("y", y_low, y_low_sluten, y_high, y_high_sluten)
@@ -502,33 +518,41 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 fraga_txt = "Vilken är funktionens värdemängd?"
             random.shuffle(alts)
             return Uppgift(
-                info_text=None,
+                info_text="Studera grafen till funktionen y = f(x) nedan:",
                 plotly_fig=fig,
                 fraga=fraga_txt,
                 ratt_svar=ratt_svar,
                 alternativ=alts,
                 input_typ="radio",
                 svarstyp="string",
-                undertext="Definitionsmängden avser tillåtna x-värden, värdemängden avser möjliga y-värden."
+                undertext="Definitionsmängden avser tillåtna x-värden, värdemängden avser möjliga y-värden. Fylld punkt innebär att värdet ingår (≤), ofylld att det inte ingår (<)."
             )
-
-        x_min, x_max = sym - 4, sym + 4
-        x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
-        y_vals = a * x_vals**2 + b * x_vals + c
-        y_min = min(-4, int(np.floor(np.min(y_vals))) - 1)
-        y_max = max(4, int(np.ceil(np.max(y_vals))) + 1)
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
-        _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
-        return Uppgift(
-            info_text="Studera andragradskurvan nedan:",
-            plotly_fig=fig,
-            fraga="Ange ekvationen för kurvans symmetrilinje:",
-            ratt_svar=f"x={sym}",
-            input_typ="text",
-            svarstyp="ekvation_x",
-            undertext="Skriv svaret som en ekvation (t.ex. x = 2)."
-        )
+        else:  # symmetrilinje_graf
+            r1 = random.randint(-4, 2)
+            r2 = r1 + random.choice([2, 4])
+            a = random.choice([1, -1])
+            sym = (r1 + r2) // 2
+            b = -a * (r1 + r2)
+            c = a * r1 * r2
+            y_ext = a * (sym ** 2) + b * sym + c
+            x_min = min(-1, sym - 4)
+            x_max = max(1, sym + 4)
+            y_min = min(-3, y_ext - 2) if a > 0 else -5
+            y_max = 5 if a > 0 else max(3, y_ext + 2)
+            x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
+            y_vals = a * x_vals**2 + b * x_vals + c
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
+            _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, x_label_dtick=1, height=350)
+            return Uppgift(
+                info_text="Studera andragradskurvan nedan:",
+                plotly_fig=fig,
+                fraga="Ange ekvationen för kurvans symmetrilinje:",
+                ratt_svar=f"x={sym}",
+                input_typ="text",
+                svarstyp="ekvation_x",
+                undertext="Skriv svaret som en ekvation (t.ex. x = 2)."
+            )
     else:
         typ = random.choice([
             'andra_nollstallet',
@@ -566,7 +590,7 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
             return Uppgift(
                 info_box_text=f"Givet andragradsfunktionen {funk_str}.",
                 info_box_style="blue",
-                fraga=f"Bestäm koordinaterna för {punkt_typ} (x och y):",
+                fraga=f"Bestäm {punkt_typ} koordinater (x och y):",
                 ratt_svar=[float(sym), float(extrem_y)],
                 input_typ="flera_text",
                 svarstyp="punkt",
@@ -621,7 +645,7 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 ratt_svar=a_val,
                 input_typ="text",
                 svarstyp="int",
-                undertext="Sätt in f(px) = py i funktionsuttrycket och lös ut a."
+                undertext=f"Sätt in f({px}) = {py} i funktionsuttrycket och lös ut a."
             )
         elif typ == 'skarning_linje_parabel':
             x1 = random.choice([-3, -2, -1, 1])
@@ -642,24 +666,28 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x₁ =", "x₂ ="],
                 undertext="Sätt f(x) = g(x), samla allt i ett led och lös andragradsekvationen."
             )
-        else:
+        else:  # graf_positiv_negativ
             r1 = random.randint(-3, 0)
             r2 = r1 + random.choice([2, 3, 4])
             a = random.choice([1, -1])
             b = -a * (r1 + r2)
             c = a * r1 * r2
             sym = (r1 + r2) / 2.0
-            x_min, x_max = sym - 4, sym + 4
+            y_ext = a * (sym ** 2) + b * sym + c
+            x_min = min(-2, r1 - 2)
+            x_max = max(2, r2 + 2)
+            y_min = min(-4, int(np.floor(y_ext)) - 2) if a > 0 else -5
+            y_max = 5 if a > 0 else max(4, int(np.ceil(y_ext)) + 2)
             x_vals = np.linspace(x_min - 0.8, x_max + 0.8, 250)
             y_vals = a * x_vals**2 + b * x_vals + c
-            y_min = min(-5, int(np.min(y_vals)) - 1)
-            y_max = max(5, int(np.max(y_vals)) + 1)
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
-            _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, height=350)
-            soker_positiv = a > 0
-            if soker_positiv:
-                fraga_text = "För vilka x-värden gäller att f(x) > 0?"
+            _applicera_koordinatsystem(fig, x_range=[x_min, x_max], y_range=[y_min, y_max], x_dtick=1, y_dtick=1, x_label_dtick=1, height=350)
+            fraga_positiv = random.choice([True, False])
+            yttre_ar_ratt = (a > 0) == fraga_positiv
+            op = ">" if fraga_positiv else "<"
+            fraga_text = f"För vilka x-värden gäller att f(x) {op} 0?"
+            if yttre_ar_ratt:
                 ratt_val = f"x < {r1} eller x > {r2}"
                 alts = [
                     f"x < {r1} eller x > {r2}",
@@ -668,7 +696,6 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                     f"x < {r2}"
                 ]
             else:
-                fraga_text = "För vilka x-värden gäller att f(x) > 0?"
                 ratt_val = f"{r1} < x < {r2}"
                 alts = [
                     f"{r1} < x < {r2}",
@@ -677,6 +704,7 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                     f"x > {r2}"
                 ]
             random.shuffle(alts)
+            lage_ord = "ovanför" if fraga_positiv else "nedanför"
             return Uppgift(
                 info_text="Grafen visar funktionen y = f(x):",
                 plotly_fig=fig,
@@ -685,7 +713,7 @@ def skapa_andragradsfunktion_uppgift(niva: int) -> Uppgift:
                 alternativ=alts,
                 input_typ="radio",
                 svarstyp="string",
-                undertext="Avgör var grafen ligger ovanför x-axeln (y > 0) i förhållande till nollställena."
+                undertext=f"Avgör var grafen ligger {lage_ord} x-axeln (y {op} 0) i förhållande till nollställena."
             )
 
 
@@ -701,20 +729,33 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             if typ_forandring == 'okar':
                 ff = 1 + p_var / 100
                 text = f"En population på {start} individer ökar med {p_var} % per år."
+                ratt_svar = round(start * (ff ** ar))
+                return Uppgift(
+                    info_box_text=text,
+                    info_box_style="blue",
+                    fraga=f"Hur många individer finns det efter {ar} år? (Avrunda till heltal)",
+                    ratt_svar=float(ratt_svar),
+                    input_typ="text",
+                    svarstyp="float",
+                    tolerans=1.0,
+                    suffix="individer",
+                    undertext="Använd exponentialmodellen y = C · aˣ och avrunda till närmaste heltal."
+                )
             else:
                 ff = 1 - p_var / 100
                 text = f"Värdet på en maskin som kostar {start} kr minskar med {p_var} % per år."
-            ratt_svar = round(start * (ff ** ar), 2)
-            return Uppgift(
-                info_box_text=text,
-                info_box_style="blue",
-                fraga=f"Beräkna värdet efter {ar} år:",
-                ratt_svar=ratt_svar,
-                input_typ="text",
-                svarstyp="float",
-                tolerans=1.0,
-                undertext="Avrunda till två decimaler."
-            )
+                ratt_svar = round(start * (ff ** ar))
+                return Uppgift(
+                    info_box_text=text,
+                    info_box_style="blue",
+                    fraga=f"Beräkna maskinens värde efter {ar} år (avrunda till närmaste krona):",
+                    ratt_svar=float(ratt_svar),
+                    input_typ="text",
+                    svarstyp="float",
+                    tolerans=1.0,
+                    suffix="kr",
+                    undertext="Använd exponentialmodellen y = C · aˣ och avrunda till närmaste heltal."
+                )
         else:
             start = random.choice([1200, 2500, 8000, 15000])
             procent = random.choice([3, 4, 7, 12, 15])
@@ -725,6 +766,7 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             else:
                 ff = round(1 - procent / 100, 2)
                 ratt = f"Minskar med {procent} % per år"
+            ff_str = f"{ff:.2f}".replace(".", ",")
             alts = [
                 f"Ökar med {procent} % per år",
                 f"Minskar med {procent} % per år",
@@ -733,14 +775,14 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             ]
             random.shuffle(alts)
             return Uppgift(
-                info_box_text=f"Värdet y (i kr) på en aktieportfölj efter x år beskrivs av modellen y = {start} · {ff}ˣ.",
+                info_box_text=f"Värdet y (i kr) på en aktieportfölj efter x år beskrivs av modellen y = {start} · {ff_str}ˣ.",
                 info_box_style="blue",
                 fraga="Hur förändras portföljens värde varje år?",
                 ratt_svar=ratt,
                 alternativ=alts,
                 input_typ="radio",
                 svarstyp="string",
-                undertext="Studera förändringsfaktorn i modellen."
+                undertext="Studera förändringsfaktorn i modellen och jämför den med 1."
             )
     else:
         typ = random.choice([
@@ -757,11 +799,12 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             okar = random.choice([True, False])
             ff = (1 + p_var / 100) if okar else (1 - p_var / 100)
             slut = round(start * (ff ** ar), 2)
+            slut_str = _formatera_tal_sv(slut)
             verb = "ökat" if okar else "minskat"
             return Uppgift(
-                info_box_text=f"Värdet på en fond har {verb} med {p_var} % per år i {ar} år. Idag är fonden värd {slut} kr.",
+                info_box_text=f"Värdet på en fond har {verb} med {p_var} % per år i {ar} år. Idag är fonden värd {slut_str} kr.",
                 info_box_style="blue",
-                fraga="Hur mycket var fonden värd från början (för " + str(ar) + " år sedan)?",
+                fraga=f"Hur mycket var fonden värd från början (för {ar} år sedan)?",
                 ratt_svar=float(start),
                 input_typ="text",
                 svarstyp="float",
@@ -774,10 +817,11 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             exp = random.choice([3, 4])
             x_sol = random.randint(2, 5)
             hl = a * (x_sol ** exp)
+            fraga_txt = "Ange det positiva värdet på x:" if exp % 2 == 0 else "Ange värdet på x:"
             return Uppgift(
                 info_text="Lös potensekvationen:",
                 latex_text=f"{a}x^{{{exp}}} = {hl}",
-                fraga="Ange det positiva värdet på x:",
+                fraga=fraga_txt,
                 ratt_svar=x_sol,
                 input_typ="text",
                 svarstyp="int",
@@ -793,7 +837,7 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             else:
                 ff = round(1 - procent / 100, 2)
                 verb = "minskar"
-            ff_str = str(ff).replace('.', ',')
+            ff_str = f"{ff:.2f}".replace(".", ",")
             return Uppgift(
                 info_box_text=f"En storhet beskrivs av exponentialfunktionen y = {start} · {ff_str}ˣ, där x är tiden i år.",
                 info_box_style="blue",
@@ -803,7 +847,7 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 svarstyp="float",
                 tolerans=0.1,
                 suffix="%",
-                undertext=f"Förändringsfaktorn är {ff_str}. Jämför med 1."
+                undertext="Jämför förändringsfaktorn i modellen med 1."
             )
         elif typ == 'byte_tidsenhet':
             # Förändring per månad -> förändringsfaktor per år (12 månader)
@@ -820,7 +864,7 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
                 input_typ="text",
                 svarstyp="float",
                 tolerans=0.02,
-                undertext=f"Månadsförändringsfaktorn är {str(round(ff_manad, 2)).replace('.', ',')}. På 1 år (12 månader) upphöjs den till 12."
+                undertext="Bestäm först förändringsfaktorn per månad och upphöj den till antalet månader på ett år."
             )
         else:
             namnare = random.choice([2, 3])
@@ -829,7 +873,7 @@ def skapa_exp_potens_uppgift(niva: int) -> Uppgift:
             x_sol = bas ** namnare
             return Uppgift(
                 info_text="Lös potensekvationen:",
-                latex_text=f"x^{{1/{namnare}}} = {hl}",
+                latex_text=rf"x^{{\frac{{1}}{{{namnare}}}}} = {hl}",
                 fraga="Ange värdet på x:",
                 ratt_svar=x_sol,
                 input_typ="text",
