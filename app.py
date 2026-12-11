@@ -183,3 +183,5 @@ with col_h:
             if st.button("Hoppa över / Nästa uppgift", use_container_width=True, key=f"skip_{uid}"):
                 generera_ny_uppgift()
                 st.rerun()
+
+
