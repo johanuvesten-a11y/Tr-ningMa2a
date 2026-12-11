@@ -4,6 +4,11 @@ import plotly.graph_objects as go
 from models import Uppgift
 from utils import formatera_polynom
 
+try:
+    from generators.functions import _applicera_koordinatsystem
+except ImportError:
+    from functions import _applicera_koordinatsystem
+
 
 def skapa_potensregler_uppgift(niva: int) -> Uppgift:
     """Potenslagarna (multiplikation, division, potens av potens, negativa exponenter, bråkexponenter och olika baser)."""
@@ -37,12 +42,10 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
             c1 = random.choice([2, 3, 4, 6])
             c2 = (c3 * kvot) // c1 if (c3 * kvot) % c1 == 0 else c3
             kvot_faktisk = (c1 * c2) // c3
-
             e1 = random.randint(3, 6)
             e2 = random.randint(2, 5)
             e3 = random.randint(2, e1 + e2 - 2)
             res_exp = e1 + e2 - e3
-
             latex_str = f"\\frac{{{c1}{var}^{{{e1}}} \\cdot {c2}{var}^{{{e2}}}}}{{{c3}{var}^{{{e3}}}}}"
             var_del = var if res_exp == 1 else f"{var}^{res_exp}"
             ratt = f"{kvot_faktisk}{var_del}"
@@ -82,7 +85,6 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
                 undertext="Använd potenslagen för division (se formelbladet).",
                 krav_inga_parenteser=True
             )
-
         return Uppgift(
             info_text="Förenkla potensuttrycket så långt som möjligt:",
             latex_text=latex_str,
@@ -126,7 +128,6 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
                     e1 += 2
                     tot_exp = k * e1 + e2 - k * e3
                 latex_str = f"\\frac{{{mult_bas}^{{{e1}}} \\cdot {bas}^{{{e2}}}}}{{{mult_bas}^{{{e3}}}}}"
-
             return Uppgift(
                 info_text=f"Förenkla uttrycket och skriv det som en enda potens med basen {bas}:",
                 latex_text=latex_str,
@@ -158,7 +159,6 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
                 tot_c = (c1 ** p) // c2
                 tot_e = e1 * p - e2
                 latex_str = f"\\frac{{({c1}{var}^{{{e1}}})^{{{p}}}}}{{{c2}{var}^{{{e2}}}}}"
-
             var_del = var if tot_e == 1 else f"{var}^{tot_e}"
             return Uppgift(
                 info_text="Förenkla uttrycket så långt som möjligt:",
@@ -181,7 +181,6 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
             else:
                 koeff = antal + 1
                 latex_str = f"{koeff} \\cdot {bas}^x - {bas}^x"
-
             return Uppgift(
                 info_text="Förenkla summan och skriv uttrycket som en enda potens:",
                 latex_text=latex_str,
@@ -203,7 +202,6 @@ def skapa_potensregler_uppgift(niva: int) -> Uppgift:
                 namn = mult_bas
                 latex_str = f"{bas}^x = \\frac{{1}}{{{namn}}}"
                 ratt = -k
-
             return Uppgift(
                 info_text="Lös exponentialekvationen utan räknare:",
                 latex_text=latex_str,
@@ -303,7 +301,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
             uttryck = f"(x + {a})^2 - (x - {a})^2"
             svar = formatera_polynom([(4 * a, 'x')])
             tips = "Behåll parentesen runt det andra utvecklade uttrycket tills du bytt tecken."
-
         return Uppgift(
             info_text="Utveckla och förenkla uttrycket så långt som möjligt:",
             latex_text=uttryck,
@@ -343,7 +340,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 uttryck = f"({a} - {k}x)^2 - ({a} + {k}x)({k}x - {a})"
                 svar = formatera_polynom([(2 * (k ** 2), 'x^2'), (-2 * a * k, 'x')])
                 tips = "Studera tecknen i den andra produkten noga – ställ om termerna i samma ordning innan du använder konjugatregeln."
-
             return Uppgift(
                 info_text="Utveckla och förenkla uttrycket så långt som möjligt:",
                 latex_text=uttryck,
@@ -354,7 +350,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 undertext=tips,
                 krav_inga_parenteser=True
             )
-
         elif typ == 'ekvation_kvad_konj':
             k = random.choice([2, 3])
             a = random.randint(2, 5)
@@ -371,7 +366,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Utveckla vänsterledet med kvadrerings- och konjugatregeln – observera vad som händer med x²-termerna."
             )
-
         elif typ == 'okand_konstant':
             k = random.choice([2, 3])
             a_val = random.randint(2, 6)
@@ -387,7 +381,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Utveckla vänsterledet och jämför termerna med högerledet."
             )
-
         elif typ == 'faktorisera_tva_steg':
             if random.choice([True, False]):
                 k = random.choice([2, 3, 4, 5])
@@ -402,7 +395,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 uttryck = formatera_polynom([(k ** 2, 'x^2'), (tecken * 2 * k * a, 'x'), (a ** 2, '')])
                 svar = f"({k}*x + {a})^2" if tecken > 0 else f"({k}*x - {a})^2"
                 tips = "Använd kvadreringsregeln baklänges."
-
             return Uppgift(
                 info_text="Faktorisera uttrycket så långt som möjligt:",
                 latex_text=uttryck,
@@ -412,7 +404,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 svarstyp="faktoriserad",
                 undertext=tips
             )
-
         elif typ == 'huvudrakning_konj':
             if random.choice([True, False]):
                 summa = random.choice([12, 15, 18, 20, 25])
@@ -442,14 +433,11 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                     svarstyp="int",
                     undertext="Utnyttja konjugatregeln baklänges."
                 )
-
         elif typ == 'extremvarde_uttryck':
             # Skapar uttryck som förenklas till k*x^2 + c (där k > 0 ger minsta värde c, och k < 0 ger största värde c)
             k = random.choice([-2, 2, 3])
             p = random.randint(1, 4)
             c = random.choice([-6, -4, 3, 5, 8])
-            # Utgångspunkt: k*(x + p)^2 + c - k*x^2 = 2*k*p*x + k*p^2 + c
-            # Vi väljer ett startuttryck av typen (k + 1)*x^2 + ... - x^2 så att x^2 blir k*x^2
             uttryck = f"({k + 1}x + {p})^2 - x^2 - {2 * (k + 1) * p}x + {c - (k + 1) * (p ** 2)}"
             extrem_typ = "minsta" if k > 0 else "största"
             return Uppgift(
@@ -461,7 +449,6 @@ def skapa_kvadrering_konjugat_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext=f"Utveckla och förenkla uttrycket – undersök hur {extrem_typ} värdet uppnås för x."
             )
-
         else:
             # På varandra följande heltal: (n + 1)^2 - (n - 1)^2 = 4n, eller (n + 1)^2 - n^2 = 2n + 1
             if random.choice([True, False]):
@@ -515,7 +502,6 @@ def skapa_rationella_uttryck_uppgift(niva: int) -> Uppgift:
             namn = formatera_polynom([(1, 'x'), (-a, '')])
             svar = formatera_polynom([(1, 'x'), (-a, '')])
             tips = "Skriv om täljaren i faktorform med hjälp av formelbladet."
-
         return Uppgift(
             info_text="Förenkla det rationella uttrycket så långt som möjligt:",
             latex_text=f"\\frac{{{talj}}}{{{namn}}}",
@@ -543,7 +529,6 @@ def skapa_rationella_uttryck_uppgift(niva: int) -> Uppgift:
             namn = formatera_polynom([(1, 'x^2'), (-2 * a, 'x'), (a ** 2, '')])
             svar = f"1/(x - {a})"
             tips = "Skriv om nämnaren i faktorform med hjälp av formelbladet."
-
         return Uppgift(
             info_text="Förenkla det rationella uttrycket i flera steg:",
             latex_text=f"\\frac{{{talj}}}{{{namn}}}",
@@ -663,7 +648,6 @@ def skapa_pq_uppgift(niva: int) -> Uppgift:
                 svarstyp="int",
                 undertext="Använd PQ-formeln eller kvadreringsregeln baklänges."
             )
-
         return Uppgift(
             info_text="Lös andragradsekvationen:",
             latex_text=ekv_str,
@@ -690,7 +674,6 @@ def skapa_pq_uppgift(niva: int) -> Uppgift:
                 ekv_str = f"x + \\frac{{{q}}}{{x}} = {-p}"
             else:
                 ekv_str = f"x - \\frac{{{abs(q)}}}{{x}} = {-p}"
-
             return Uppgift(
                 info_text="Lös ekvationen algebraiskt:",
                 latex_text=ekv_str,
@@ -741,7 +724,6 @@ def skapa_pq_uppgift(niva: int) -> Uppgift:
             else:
                 vl = formatera_polynom([(1, 'x^2'), (p, 'x')])
                 ekv_str = f"{vl} + q = 0"
-
             return Uppgift(
                 info_text=f"Andragradsekvationen nedan har en lösning $x_1 = {r1}$.",
                 latex_text=ekv_str,
@@ -777,29 +759,21 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
         typ = random.choice(['grafisk', 'substitution', 'addition'])
         x_sol = random.randint(-3, 4)
         y_sol = random.randint(-3, 4)
-
         if typ == 'grafisk':
             k1 = random.choice([-2, -1, 1, 2])
             k2 = random.choice([k for k in [-2, -1, 1, 2, 3] if k != k1])
             m1 = y_sol - k1 * x_sol
             m2 = y_sol - k2 * x_sol
-
             while abs(m1) > 6 or abs(m2) > 6:
                 x_sol = random.randint(-2, 3)
                 y_sol = random.randint(-2, 3)
                 m1 = y_sol - k1 * x_sol
                 m2 = y_sol - k2 * x_sol
-
-            x_vals = np.linspace(-6, 6, 100)
+            x_vals = np.linspace(-6.8, 6.8, 200)
             fig = go.Figure()
-            fig.add_trace(go.Scatter(x=x_vals, y=k1 * x_vals + m1, mode='lines', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
-            fig.add_trace(go.Scatter(x=x_vals, y=k2 * x_vals + m2, mode='lines', line=dict(color='#d9534f', width=3), hoverinfo='skip'))
-            fig.update_layout(
-                xaxis=dict(title="x", range=[-6, 6], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                yaxis=dict(title="y", range=[-6, 6], dtick=1, zeroline=True, zerolinewidth=2, zerolinecolor='black', showgrid=True, gridcolor='#e0e0e0'),
-                height=360, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
-            )
-
+            fig.add_trace(go.Scatter(x=x_vals, y=k1 * x_vals + m1, mode='lines', line=dict(color='#0000ff', width=2.5), hoverinfo='skip'))
+            fig.add_trace(go.Scatter(x=x_vals, y=k2 * x_vals + m2, mode='lines', line=dict(color='#d9534f', width=2.5), hoverinfo='skip'))
+            _applicera_koordinatsystem(fig, x_range=[-6, 6], y_range=[-6, 6], x_dtick=1, y_dtick=1, height=360)
             ekv1_str = f"y = {formatera_polynom([(k1, 'x'), (m1, '')])}"
             ekv2_str = f"y = {formatera_polynom([(k2, 'x'), (m2, '')])}"
             return Uppgift(
@@ -811,9 +785,8 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
                 svarstyp="array_float",
                 flera_labels=["x =", "y ="],
                 undertext="Avläs koordinaterna där de två linjerna skär varandra.",
-                figur=fig
+                plotly_fig=fig
             )
-
         elif typ == 'substitution':
             a = random.choice([1, 2, 3])
             b = random.choice([-3, -2, -1, 1, 2, 3])
@@ -822,7 +795,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
             c = random.choice([1, 2])
             d = random.choice([1, 2, 3])
             hl2 = c * x_sol + d * y_sol
-
             ekv1 = f"x = {formatera_polynom([(a, 'y'), (b, '')])}"
             ekv2 = f"{formatera_polynom([(c, 'x'), (d, 'y')])} = {hl2}"
             return Uppgift(
@@ -835,7 +807,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x =", "y ="],
                 undertext="Sätt in uttrycket för x från den första ekvationen i den andra ekvationen."
             )
-
         else:
             x_sol = random.randint(-3, 4)
             y_sol = random.randint(-3, 4)
@@ -843,7 +814,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
             a2, b2 = 3, -1
             hl1 = a1 * x_sol + b1 * y_sol
             hl2 = a2 * x_sol + b2 * y_sol
-
             ekv1 = f"{formatera_polynom([(a1, 'x'), (b1, 'y')])} = {hl1}"
             ekv2 = f"{formatera_polynom([(a2, 'x'), (b2, 'y')])} = {hl2}"
             return Uppgift(
@@ -868,7 +838,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
             hl2 = x_sol - y_sol
             hl1_str = str(hl1).replace('.', ',')
             hl2_str = str(hl2).replace('.', ',')
-
             ekv1 = f"0,5x + 0,2y = {hl1_str}"
             ekv2 = f"x - y = {hl2_str}"
             return Uppgift(
@@ -881,7 +850,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x =", "y ="],
                 undertext="Multiplicera gärna den första ekvationen med 10 för att slippa decimaltal."
             )
-
         elif typ == 'omstuvning_system':
             # Ekvationer med termer på båda sidor som behöver ordnas om först
             x_sol = random.randint(-3, 4)
@@ -892,7 +860,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
             # Ekv 2: x + 3y - e = f  => x + 3y = f + e
             e = random.randint(1, 5)
             f = x_sol + 3 * y_sol - e
-
             ekv1 = f"2x - y + {c} = {d}"
             ekv2 = f"x + 3y - {e} = {f}"
             return Uppgift(
@@ -905,7 +872,6 @@ def skapa_ekvationssystem_uppgift(niva: int) -> Uppgift:
                 flera_labels=["x =", "y ="],
                 undertext="Samla x- och y-termer i vänsterledet och konstanterna i högerledet."
             )
-
         else:
             # Oändligt många lösningar: t.ex. 2x + 3y = a och 6x + 9y = b => b = 3a
             mult = random.choice([2, 3])
