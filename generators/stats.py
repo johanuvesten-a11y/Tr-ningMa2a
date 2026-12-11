@@ -17,36 +17,43 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
 
     if niva == 1:
         fraga_typ = random.choice(['mellersta_68', 'mellersta_95', 'halva_68', 'svans_2sigma', 'jamfor_kurvor'])
-
         if fraga_typ == 'jamfor_kurvor':
             aspekt = random.choice(['mu', 'sigma'])
+            soker_storst = random.choice([True, False])
             if aspekt == 'mu':
                 mu_a, sig_a = 40, 8
                 mu_b, sig_b = 60, 8
                 if random.choice([True, False]):
                     mu_a, mu_b = mu_b, mu_a
-                ratt = "Kurva A" if mu_a > mu_b else "Kurva B"
-                fraga = "Vilken normalfördelning har störst medelvärde (μ)?"
-                tips = "Fundera på var i kurvan medelvärdet (μ) avläses."
+                if soker_storst:
+                    ratt = "Kurva A" if mu_a > mu_b else "Kurva B"
+                    fraga = "Vilken normalfördelning har störst medelvärde (μ)?"
+                else:
+                    ratt = "Kurva A" if mu_a < mu_b else "Kurva B"
+                    fraga = "Vilken normalfördelning har minst medelvärde (μ)?"
+                tips = "Fundera på var längs x-axeln medelvärdet (μ) avläses."
             else:
                 mu_a, sig_a = 50, 5
                 mu_b, sig_b = 50, 12
                 if random.choice([True, False]):
                     sig_a, sig_b = sig_b, sig_a
-                ratt = "Kurva A" if sig_a > sig_b else "Kurva B"
-                fraga = "Vilken normalfördelning har störst standardavvikelse (σ)?"
+                if soker_storst:
+                    ratt = "Kurva A" if sig_a > sig_b else "Kurva B"
+                    fraga = "Vilken normalfördelning har störst standardavvikelse (σ)?"
+                else:
+                    ratt = "Kurva A" if sig_a < sig_b else "Kurva B"
+                    fraga = "Vilken normalfördelning har minst standardavvikelse (σ)?"
                 tips = "Standardavvikelsen (σ) är ett spridningsmått."
 
             x_vals = np.linspace(10, 90, 400)
             y_a = (1 / (sig_a * np.sqrt(2 * np.pi))) * np.exp(-0.5 * ((x_vals - mu_a) / sig_a) ** 2)
             y_b = (1 / (sig_b * np.sqrt(2 * np.pi))) * np.exp(-0.5 * ((x_vals - mu_b) / sig_b) ** 2)
-
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=x_vals, y=y_a, mode='lines', name='Kurva A', line=dict(color='#0056b3', width=3), hoverinfo='skip'))
             fig.add_trace(go.Scatter(x=x_vals, y=y_b, mode='lines', name='Kurva B', line=dict(color='#8B008B', width=3, dash='dash'), hoverinfo='skip'))
             fig.update_layout(
-                xaxis=dict(showgrid=True, gridcolor='#e0e0e0', dtick=10),
-                yaxis=dict(showticklabels=False),
+                xaxis=dict(showgrid=True, gridcolor='#e0e0e0', dtick=10, fixedrange=True),
+                yaxis=dict(showticklabels=False, fixedrange=True),
                 height=300, margin=dict(l=20, r=20, t=30, b=20), plot_bgcolor='white', hovermode=False,
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
@@ -60,7 +67,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 svarstyp="string",
                 undertext=tips
             )
-
         if fraga_typ == 'mellersta_68':
             v_low, v_high = mu - sigma, mu + sigma
             ratt_svar = 68.2
@@ -93,7 +99,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 fill_range = (mu - 4 * sigma, v_low)
             ratt_svar = 2.3
             sub_text = "Ta hjälp av normalfördelningskurvan på formelbladet."
-
     else:  # Nivå 2
         fraga_typ = random.choice([
             'kumulativ_1sigma',       # 84,1 %
@@ -107,7 +112,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             'baklanges_ensidig',
             'gransvarde_andel'
         ])
-
         if fraga_typ == 'baklanges_mu_sigma':
             typ_int = random.choice([1, 2])
             v_low = mu - typ_int * sigma
@@ -123,45 +127,32 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 flera_labels=[f"Medelvärde μ ({sc['enhet']}) =", f"Standardavvikelse σ ({sc['enhet']}) ="],
                 undertext="Utgå från normalfördelningskurvans symmetri och formelbladets procentsatser."
             )
-
         elif fraga_typ == 'baklanges_ensidig':
-            # 2,3 % är större än mu + 2*sigma, eller 15,9 % är större än mu + sigma
-            if random.choice(['2sigma', '1sigma']) == '2sigma':
-                grans = mu + 2 * sigma
-                pct_str = "2,3 %"
-                svar_mu = grans - 2 * sigma
-                undertext_txt = "2,3 % av värdena ligger mer än 2 standardavvikelser över medelvärdet (μ + 2σ)."
-            else:
-                grans = mu + sigma
-                pct_str = "15,9 %"
-                svar_mu = grans - sigma
-                undertext_txt = "15,9 % av värdena ligger mer än 1 standardavvikelse över medelvärdet (μ + σ)."
-
+            pct_str, riktning, steg = random.choice([
+                ("2,3 %", "större än", 2),
+                ("15,9 %", "större än", 1),
+                ("2,3 %", "mindre än", -2),
+                ("15,9 %", "mindre än", -1),
+            ])
+            grans = mu + steg * sigma
             return Uppgift(
-                info_box_text=f"I en normalfördelning av {sc['namn']} är standardavvikelsen σ = {sigma} {sc['enhet']}. Det visar sig att {pct_str} av värdena är större än {grans} {sc['enhet']}.",
+                info_box_text=f"I en normalfördelning av {sc['namn']} är standardavvikelsen σ = {sigma} {sc['enhet']}. Det visar sig att {pct_str} av värdena är {riktning} {grans} {sc['enhet']}.",
                 info_box_style="purple",
                 fraga=f"Bestäm medelvärdet μ (i {sc['enhet']}):",
-                ratt_svar=svar_mu,
+                ratt_svar=mu,
                 input_typ="text",
                 svarstyp="int",
                 suffix=sc['enhet'],
-                undertext=undertext_txt
+                undertext="Avgör med hjälp av formelbladet hur många standardavvikelser från μ gränsvärdet ligger."
             )
-
         elif fraga_typ == 'gransvarde_andel':
-            # Bestäm gränsvärdet x som motsvarar en given svansandel (15,9 % eller 2,3 %)
-            if random.choice(['15_9_over', '2_3_over', '15_9_under']) == '15_9_over':
-                pct_str = "15,9 %"
-                riktning = "större än"
-                grans = mu + sigma
-            elif pct_str := ("2,3 %" if random.choice([True, False]) else "15,9 %"):
-                if pct_str == "2,3 %":
-                    riktning = "större än"
-                    grans = mu + 2 * sigma
-                else:
-                    riktning = "mindre än"
-                    grans = mu - sigma
-
+            pct_str, riktning, steg = random.choice([
+                ("15,9 %", "större än", 1),
+                ("2,3 %", "större än", 2),
+                ("15,9 %", "mindre än", -1),
+                ("2,3 %", "mindre än", -2),
+            ])
+            grans = mu + steg * sigma
             return Uppgift(
                 info_box_text=f"En storhet ({sc['namn']}) är normalfördelad med medelvärde μ = {mu} {sc['enhet']} och standardavvikelse σ = {sigma} {sc['enhet']}.",
                 info_box_style="purple",
@@ -172,7 +163,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 suffix=sc['enhet'],
                 undertext="Avgör hur många standardavvikelser från μ som procentsatsen motsvarar."
             )
-
         if fraga_typ == 'kumulativ_1sigma':
             ratt_svar = 84.1
             if random.choice(['mindre', 'storre']) == 'mindre':
@@ -184,7 +174,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas vara STÖRRE än {grans} {sc['enhet']}?"
                 fill_range = (grans, mu + 4 * sigma)
             sub_text = "Utnyttja att 50 % ligger på ena sidan om medelvärdet μ och lägg till delområdet från formelbladet."
-
         elif fraga_typ == 'svans_1sigma':
             ratt_svar = 15.9
             if random.choice(['storre', 'mindre']) == 'storre':
@@ -196,7 +185,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas vara MINDRE än {grans} {sc['enhet']}?"
                 fill_range = (mu - 4 * sigma, grans)
             sub_text = "Summera de två yttersta delområdena på formelbladet (eller räkna 50 % minus 34,1 %)."
-
         elif fraga_typ == 'mellan_1_och_2_sigma':
             ratt_svar = 13.6
             if random.choice(['over', 'under']) == 'over':
@@ -206,7 +194,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas ligga i intervallet från {v_low} {sc['enhet']} till {v_high} {sc['enhet']}?"
             sub_text = "Bestäm hur många standardavvikelser från medelvärdet gränserna ligger och läs av på formelbladet."
             fill_range = (v_low, v_high)
-
         elif fraga_typ == 'halva_95':
             ratt_svar = 47.7
             if random.choice(['over', 'under']) == 'over':
@@ -216,7 +203,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas ligga mellan {v_low} {sc['enhet']} och {v_high} {sc['enhet']}?"
             sub_text = "Summera de två delområdena mellan medelvärdet μ och gränsen på formelbladet."
             fill_range = (v_low, v_high)
-
         elif fraga_typ == 'kumulativ_2sigma':
             ratt_svar = 97.7
             if random.choice(['mindre', 'storre']) == 'mindre':
@@ -228,7 +214,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
                 fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas vara STÖRRE än {grans} {sc['enhet']}?"
                 fill_range = (grans, mu + 4 * sigma)
             sub_text = "Utnyttja att kurvan är symmetrisk kring medelvärdet μ och läs av delområdena på formelbladet."
-
         elif fraga_typ == 'asymmetrisk_81_8':
             ratt_svar = 81.8
             if random.choice(['m1_p2', 'm2_p1']) == 'm1_p2':
@@ -238,7 +223,6 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             fraga = f"Hur stor andel (i %) av {sc['namn']} förväntas ligga mellan {v_low} {sc['enhet']} och {v_high} {sc['enhet']}?"
             sub_text = "Dela upp intervallet vid medelvärdet μ och läs av delområdena på formelbladet."
             fill_range = (v_low, v_high)
-
         else:  # antal_observationer
             n_tot = random.choice([1000, 2000, 3000, 5000])
             antal_fall = random.choice([
@@ -250,18 +234,15 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             villkor_text, pct, fill_range = antal_fall
             ratt_svar = int(round(n_tot * (pct / 100.0)))
             fraga = (
-                f"I en undersökning ingår {n_tot} observationer där {sc['namn']} är normalfördelad "
-                f"med μ = {mu} {sc['enhet']} och σ = {sigma} {sc['enhet']}. "
+                f"I en undersökning ingår {n_tot} observationer av {sc['namn']}. "
                 f"Hur många observationer förväntas {villkor_text}?"
             )
             sub_text = "Bestäm först hur många procent som ligger i det markerade området med hjälp av formelbladet."
 
     x_vals = np.linspace(mu - 4 * sigma, mu + 4 * sigma, 300)
     y_vals = (1 / (sigma * np.sqrt(2 * np.pi))) * np.exp(-0.5 * ((x_vals - mu) / sigma) ** 2)
-
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=x_vals, y=y_vals, mode='lines', line=dict(color='purple', width=2), hoverinfo='skip'))
-
     if fill_range:
         x_fill = np.linspace(fill_range[0], fill_range[1], 100)
         y_fill = (1 / (sigma * np.sqrt(2 * np.pi))) * np.exp(-0.5 * ((x_fill - mu) / sigma) ** 2)
@@ -271,19 +252,18 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
             fill='toself', fillcolor='rgba(139, 0, 139, 0.3)',
             line=dict(color='rgba(255,255,255,0)'), hoverinfo='skip'
         ))
-
     fig.update_layout(
         xaxis=dict(
             tickmode='array',
-            tickvals=[mu - 2*sigma, mu - sigma, mu, mu + sigma, mu + 2*sigma],
-            ticktext=[f"{mu - 2*sigma}", f"{mu - sigma}", f"μ={mu}", f"{mu + sigma}", f"{mu + 2*sigma}"]
+            tickvals=[mu - 2 * sigma, mu - sigma, mu, mu + sigma, mu + 2 * sigma],
+            ticktext=[f"{mu - 2 * sigma}", f"{mu - sigma}", f"μ={mu}", f"{mu + sigma}", f"{mu + 2 * sigma}"],
+            fixedrange=True,
         ),
-        yaxis=dict(showticklabels=False),
+        yaxis=dict(showticklabels=False, fixedrange=True),
         height=300, margin=dict(l=20, r=20, t=20, b=20), plot_bgcolor='white', showlegend=False, hovermode=False
     )
-
     info_box = f"Medelvärde (μ) = {mu} {sc['enhet']}<br>Standardavvikelse (σ) = {sigma} {sc['enhet']}"
-
+    ar_procent = isinstance(ratt_svar, float)
     return Uppgift(
         info_box_text=info_box,
         info_box_style="purple",
@@ -291,8 +271,9 @@ def skapa_normalfordelning_uppgift(niva: int) -> Uppgift:
         fraga=fraga,
         ratt_svar=ratt_svar,
         input_typ="text",
-        svarstyp="float" if isinstance(ratt_svar, float) else "int",
-        suffix="%" if ("andel" in fraga) else "st",
+        svarstyp="float" if ar_procent else "int",
+        tolerans=0.15 if ar_procent else 0.02,
+        suffix="%" if ar_procent else "st",
         undertext=sub_text
     )
 
@@ -311,10 +292,8 @@ def _skapa_laddiagram_figur(min_v: int, q1: int, median: int, q3: int, max_v: in
         fillcolor='lightpink',
         line=dict(color='purple', width=2)
     ))
-
     x_min = max(0, min_v - 3)
     x_max = max_v + 3
-
     fig.update_layout(
         xaxis=dict(
             range=[x_min, x_max],
@@ -322,9 +301,10 @@ def _skapa_laddiagram_figur(min_v: int, q1: int, median: int, q3: int, max_v: in
             gridcolor='#d8d8d8',
             zeroline=False,
             dtick=5,
-            minor=dict(dtick=1, ticklen=5, showgrid=True, gridcolor='#f0f0f0')
+            minor=dict(dtick=1, ticklen=5, showgrid=True, gridcolor='#f0f0f0'),
+            fixedrange=True,
         ),
-        yaxis=dict(showticklabels=False),
+        yaxis=dict(showticklabels=False, fixedrange=True),
         height=230,
         margin=dict(l=20, r=20, t=20, b=35),
         plot_bgcolor='white',
@@ -345,7 +325,6 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
     if niva == 1:
         fig = _skapa_laddiagram_figur(min_v, q1, median, q3, max_v)
         typ = random.choice(['median', 'kvartilavstand', 'variationsbredd', 'avlas_kvartil'])
-
         if typ == 'median':
             return Uppgift(
                 info_text="Studera låddiagrammet nedan:",
@@ -397,7 +376,6 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                     svarstyp="int",
                     undertext="Den övre kvartilen (Q₃) avläses vid lådans högra kant."
                 )
-
     else:  # Nivå 2
         typ = random.choice([
             'jamfor_laddiagram',
@@ -406,18 +384,16 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
             'talmangd_jamnt',
             'paverkan_matt'
         ])
-
         if typ == 'jamfor_laddiagram':
             aspekt = random.choice(['median', 'iqr', 'variationsbredd'])
-
             # Grupp A
-            q1_a = random.randint(15, 22)
-            med_a = q1_a + random.randint(4, 7)
-            q3_a = med_a + random.randint(4, 7)
-            min_a = q1_a - random.randint(4, 7)
-            max_a = q3_a + random.randint(4, 7)
+            q1_a = random.randint(18, 24)
+            med_a = q1_a + random.randint(4, 6)
+            q3_a = med_a + random.randint(4, 6)
+            min_a = q1_a - random.randint(6, 9)
+            max_a = q3_a + random.randint(6, 9)
 
-            # Grupp B konstrueras så att skillnaden i efterfrågad egenskap är tydlig
+            # Grupp B konstrueras så att IQR och variationsbredd inte pekar på samma grupp
             if aspekt == 'median':
                 shift = random.choice([-6, 6])
                 q1_b = q1_a + shift
@@ -431,9 +407,9 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
             elif aspekt == 'iqr':
                 q1_b = q1_a - 3
                 med_b = med_a
-                q3_b = q3_a + 4
-                min_b = min_a - 2
-                max_b = max_a + 2
+                q3_b = q3_a + 3
+                min_b = q1_b - 2
+                max_b = q3_b + 2
                 if random.choice([True, False]):
                     min_a, q1_a, med_a, q3_a, max_a, min_b, q1_b, med_b, q3_b, max_b = (
                         min_b, q1_b, med_b, q3_b, max_b, min_a, q1_a, med_a, q3_a, max_a
@@ -442,11 +418,11 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 fraga = "Vilken grupp har störst kvartilavstånd (IQR)?"
                 tips = "Kvartilavståndet (Q₃ − Q₁) motsvarar själva lådans längd."
             else:
-                q1_b = q1_a
+                q1_b = q1_a + 2
                 med_b = med_a
-                q3_b = q3_a
-                min_b = min_a - 5
-                max_b = max_a + 5
+                q3_b = q3_a - 2
+                min_b = min_a - 4
+                max_b = max_a + 4
                 if random.choice([True, False]):
                     min_a, q1_a, med_a, q3_a, max_a, min_b, q1_b, med_b, q3_b, max_b = (
                         min_b, q1_b, med_b, q3_b, max_b, min_a, q1_a, med_a, q3_a, max_a
@@ -470,7 +446,6 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 orientation='h', hoverinfo='skip',
                 fillcolor='rgba(0, 86, 179, 0.25)', line=dict(color='#0056b3', width=2)
             ))
-
             x_min = max(0, min(min_a, min_b) - 3)
             x_max = max(max_a, max_b) + 3
             fig.update_layout(
@@ -480,16 +455,16 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                     gridcolor='#d8d8d8',
                     zeroline=False,
                     dtick=5,
-                    minor=dict(dtick=1, ticklen=5, showgrid=True, gridcolor='#f0f0f0')
+                    minor=dict(dtick=1, ticklen=5, showgrid=True, gridcolor='#f0f0f0'),
+                    fixedrange=True,
                 ),
-                yaxis=dict(tickfont=dict(size=14, color='black')),
+                yaxis=dict(tickfont=dict(size=14, color='black'), fixedrange=True),
                 height=280,
                 margin=dict(l=20, r=20, t=20, b=35),
                 plot_bgcolor='white',
                 showlegend=False,
                 hovermode=False
             )
-
             return Uppgift(
                 info_text="Jämför de två låddiagrammen för Grupp A och Grupp B:",
                 plotly_fig=fig,
@@ -500,7 +475,6 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 svarstyp="string",
                 undertext=tips
             )
-
         elif typ == 'andel_antal_kvartil':
             fig = _skapa_laddiagram_figur(min_v, q1, median, q3, max_v)
             n_tot = random.choice([80, 120, 160, 200])
@@ -509,10 +483,11 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 (f"ett värde mindre än {q1}", 0.25),
                 (f"ett värde mellan {q1} och {q3}", 0.50),
                 (f"ett värde större än {median}", 0.50),
+                (f"ett värde mindre än {q3}", 0.75),
+                (f"ett värde större än {q1}", 0.75),
             ])
             villkor_txt, andel = fall
             ratt = int(round(n_tot * andel))
-
             return Uppgift(
                 info_text=f"Låddiagrammet sammanfattar en undersökning med totalt {n_tot} mätvärden (inga värden sammanfaller med kvartilgränserna):",
                 plotly_fig=fig,
@@ -523,25 +498,20 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 suffix="st",
                 undertext="Varje delintervall i ett låddiagram motsvarar 25 % av observationerna."
             )
-
         elif typ == 'talmangd_kvartiler':
             n_tal = random.choice([7, 11])
             start = random.randint(8, 18)
             sorterade = [start]
             for _ in range(n_tal - 1):
                 sorterade.append(sorterade[-1] + random.randint(1, 4))
-
             if n_tal == 7:
                 q1_val, med_val, q3_val = sorterade[1], sorterade[3], sorterade[5]
             else:
                 q1_val, med_val, q3_val = sorterade[2], sorterade[5], sorterade[8]
-
             blandade = sorterade[:]
             while blandade == sorterade:
                 random.shuffle(blandade)
-
             tal_str = ", ".join(str(x) for x in blandade)
-
             if random.choice(['alla_tre', 'iqr']) == 'alla_tre':
                 return Uppgift(
                     info_box_text=f"Mätvärden: {tal_str}",
@@ -563,35 +533,48 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                     svarstyp="int",
                     undertext="Storleksordna talen, bestäm Q₁ och Q₃ och beräkna Q₃ − Q₁."
                 )
-
         elif typ == 'talmangd_jamnt':
-            # 8 sorterade tal där medianen är medelvärdet av tal[3] och tal[4],
-            # undre halvan (4 tal) har Q1 = (tal[1] + tal[2])/2, övre halvan (4 tal) har Q3 = (tal[5] + tal[6])/2
-            # Vi väljer steg så att alla tre blir heltal
-            start = random.randint(10, 20)
+            # 8 sorterade tal med varierande steg där paren (1,2), (3,4) och (5,6) har jämnt avstånd -> heltal
+            start = random.randint(8, 18)
+            steg_lista = [
+                random.randint(1, 4),
+                random.choice([2, 4]),
+                random.randint(1, 4),
+                random.choice([2, 4, 6]),
+                random.randint(1, 4),
+                random.choice([2, 4]),
+                random.randint(1, 4),
+            ]
             s = [start]
-            steg_lista = [2, 2, 2, 2, 2, 2, 2]
             for st in steg_lista:
                 s.append(s[-1] + st)
-            med_val = (s[3] + s[4]) // 2
             q1_val = (s[1] + s[2]) // 2
+            med_val = (s[3] + s[4]) // 2
             q3_val = (s[5] + s[6]) // 2
-
             blandade = s[:]
             while blandade == s:
                 random.shuffle(blandade)
             tal_str = ", ".join(str(x) for x in blandade)
-
-            return Uppgift(
-                info_box_text=f"Datamängd (8 värden): {tal_str}",
-                info_box_style="pink",
-                fraga="Bestäm medianen för datamängden:",
-                ratt_svar=med_val,
-                input_typ="text",
-                svarstyp="int",
-                undertext="Storleksordna först värdena. Eftersom det är ett jämnt antal värden är medianen medelvärdet av de två mittersta."
-            )
-
+            if random.choice(['median', 'iqr']) == 'median':
+                return Uppgift(
+                    info_box_text=f"Datamängd (8 värden): {tal_str}",
+                    info_box_style="pink",
+                    fraga="Bestäm medianen för datamängden:",
+                    ratt_svar=med_val,
+                    input_typ="text",
+                    svarstyp="int",
+                    undertext="Storleksordna först värdena. Vid ett jämnt antal värden är medianen medelvärdet av de två mittersta."
+                )
+            else:
+                return Uppgift(
+                    info_box_text=f"Datamängd (8 värden): {tal_str}",
+                    info_box_style="pink",
+                    fraga="Beräkna kvartilavståndet (IQR) för datamängden:",
+                    ratt_svar=q3_val - q1_val,
+                    input_typ="text",
+                    svarstyp="int",
+                    undertext="Storleksordna värdena, dela upp i nedre och övre halva (4 tal i varje) och bestäm Q₁ och Q₃."
+                )
         else:  # paverkan_matt
             if random.choice(['addition_konstant', 'extremvarde']) == 'addition_konstant':
                 delta = random.choice([5, 10, 15])
@@ -599,7 +582,7 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                 alts = [
                     "Endast medianen ändras (variationsbredden är oförändrad)",
                     "Endast variationsbredden ändras (medianen är oförändrad)",
-                    "Både medianen och variationsbredden ökar med " + str(delta),
+                    f"Både medianen och variationsbredden ökar med {delta}",
                     "Varken medianen eller variationsbredden ändras"
                 ]
                 random.shuffle(alts)
@@ -611,7 +594,7 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                     alternativ=alts,
                     input_typ="radio",
                     svarstyp="string",
-                    undertext="Ett spridningsmått som variationsbredden påverkas inte om alla värden förskjuts lika mycket."
+                    undertext="Testa gärna med ett litet eget exempel (t.ex. 2, 4, 9) och lägg till talet på varje värde."
                 )
             else:
                 ratt = "Variationsbredden ändras, men medianen är oförändrad"
@@ -630,5 +613,5 @@ def skapa_laddiagram_uppgift(niva: int) -> Uppgift:
                     alternativ=alts,
                     input_typ="radio",
                     svarstyp="string",
-                    undertext="Medianen är okänslig för extrema värden medan variationsbredden beror på skillnaden mellan max och min."
+                    undertext="Fundera på vilka värden i datamängden som används när median respektive variationsbredd beräknas."
                 )
