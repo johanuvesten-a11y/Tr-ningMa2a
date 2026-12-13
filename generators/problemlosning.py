@@ -544,4 +544,4 @@ def skapa_geometri_uppgift(niva: int) -> Uppgift:
                 undertext="Beräkna avståndet MP med avståndsformeln och jämför med cirkelns radie r."
             )
 
-            skapa_problemlosning_uppgift = skapa_geometri_uppgift
+skapa_problemlosning_uppgift = skapa_geometri_uppgift
