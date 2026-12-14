@@ -34,7 +34,7 @@ def _skapa_parabel_figur(
         hoverinfo="skip",
         showlegend=False,
     ))
-    fig.add_hline(y=0, line_color="#444", line_width=2)
+    fig.add_hline(y=0, line_color="#888888", line_width=2)
 
     for ann in annoteringar:
         fig.add_annotation(**ann)
@@ -73,8 +73,8 @@ def gen_break_even_vinst() -> Uppgift:
     minsta_antal = (fast // marginal) + 1  # Strikt vinst (intäkt > kostnad)
 
     info_text = (
-        f"{intro}. Den fasta kostnaden för {fast_beskr} är **{fast} kr**. "
-        f"Tillverkningskostnaden är **{rorlig} kr** per {sing}, och försäljningspriset är **{pris} kr** per {sing}."
+        f"{intro}. Den fasta kostnaden för {fast_beskr} är {fast} kr. "
+        f"Tillverkningskostnaden är {rorlig} kr per {sing}, och försäljningspriset är {pris} kr per {sing}."
     )
     fraga = f"Hur många {plur} måste minst säljas för att verksamheten ska gå med vinst?"
 
@@ -111,9 +111,9 @@ def gen_ekv_system_rabatt() -> Uppgift:
     p2 = int(round(2 * pris_a + rabatt_faktor * pris_b))
 
     info_text = (
-        f"En butik säljer två olika paketerbjudanden med {obest_a} och {obest_b}:\n\n"
-        f"* **Paket 1:** 1 st {kort_a} och 1 st {kort_b} till ordinarie pris kostar totalt **{p1} kr**.\n"
-        f"* **Paket 2:** 2 st {kort_a} till ordinarie pris och 1 st {kort_b} med **{rabatt_procent} % rabatt** kostar totalt **{p2} kr**."
+        f"En butik säljer två olika paketerbjudanden med {obest_a} och {obest_b}. "
+        f"Paket 1 innehåller 1 st {kort_a} och 1 st {kort_b} till ordinarie pris och kostar totalt {p1} kr. "
+        f"Paket 2 innehåller 2 st {kort_a} till ordinarie pris och 1 st {kort_b} med {rabatt_procent} % rabatt och kostar totalt {p2} kr."
     )
     fraga = "Bestäm det ordinarie priset för respektive vara."
 
@@ -150,8 +150,8 @@ def gen_linjar_okning_traning() -> Uppgift:
     distans_vecka_n = k * x
 
     info_text = (
-        f"{namn} följer ett träningsschema och ökar sin distans med **{d} m** varje vecka. "
-        f"Vecka {n} {preteritum} {namn} **{k_ord} så långt** som under vecka 1."
+        f"{namn} följer ett träningsschema och ökar sin distans med {d} m varje vecka. "
+        f"Vecka {n} {preteritum} {namn} {k_ord} så långt som under vecka 1."
     )
     fraga = f"Hur långt {preteritum} {namn} under vecka {n}?"
 
@@ -177,7 +177,7 @@ def gen_summa_produkt_tal() -> Uppgift:
     mal_ord = "största" if fraga_storsta else "minsta"
     svar = b if fraga_storsta else a
 
-    info_text = f"Summan av två positiva tal är **{S}** och deras produkt är **{P}**."
+    info_text = f"Summan av två positiva tal är {S} och deras produkt är {P}."
     fraga = f"Bestäm det {mal_ord} av de två talen."
 
     return Uppgift(
@@ -368,15 +368,15 @@ def gen_staket_optimering_text() -> Uppgift:
         max_area = x_opt * (2 * x_opt)
         info_text = (
             f"Bosse ska bygga en rektangulär hundgård intill en lång husvägg. "
-            f"Husväggen utgör den ena långsidan, så staket behövs bara längs de övriga **tre sidorna**. "
-            f"Han har totalt **{L} meter** staket."
+            f"Husväggen utgör den ena långsidan, så staket behövs bara längs de övriga tre sidorna. "
+            f"Han har totalt {L} meter staket."
         )
         fraga = "Hur stor blir den maximala arean som hundgården kan få?"
     else:
         max_area = x_opt * x_opt
         info_text = (
             f"En bonde ska hägna in en fristående rektangulär hage på en äng med hjälp av "
-            f"**{L} meter** staket (staket runt alla fyra sidor)."
+            f"{L} meter staket (staket runt alla fyra sidor)."
         )
         fraga = "Hur stor blir den maximala arean som hagen kan få?"
 
@@ -416,9 +416,9 @@ def gen_prisoptimering_vinst() -> Uppgift:
     max_vinst = (p_opt - c) * antal_opt
 
     info_text = (
-        f"{namn} säljer {plur} på stranden. Inköpskostnaden är **{c} kr** per {sing}. "
-        f"Vid försäljningspriset **{p0} kr/st** säljer {namn} **{N} {plur}** på en dag. "
-        f"För varje krona som priset höjs minskar försäljningen med **{m} {plur}** per dag."
+        f"{namn} säljer {plur} på stranden. Inköpskostnaden är {c} kr per {sing}. "
+        f"Vid försäljningspriset {p0} kr/st säljer {namn} {N} {plur} på en dag. "
+        f"För varje krona som priset höjs minskar försäljningen med {m} {plur} per dag."
     )
 
     if random.choice([True, False]):
@@ -461,12 +461,10 @@ def gen_menyer_ny_kombination() -> Uppgift:
         P3 = int(round(l3_tot * p_lask + p3_tot * p_pop))
 
         info_text = (
-            f"På en biograf sätts menypriserna efter ett fast literpris för läsk och ett fast literpris för popcorn.\n\n"
-            f"| Meny | Innehåll | Pris |\n"
-            f"| :--- | :--- | :--- |\n"
-            f"| **Liten meny** | {_sv_tal(l1, 1)} l läsk + {_sv_tal(pop1, 1)} l popcorn | {P1} kr |\n"
-            f"| **Stor meny** | {_sv_tal(l2, 1)} l läsk + {_sv_tal(pop2, 1)} l popcorn | {P2} kr |\n"
-            f"| **Dejtmeny** | {n_l3} st {_sv_tal(l3_st, 1)} l läsk + {n_p3} st {_sv_tal(p3_st, 1)} l popcorn | **?** |"
+            f"På en biograf sätts menypriserna efter ett fast literpris för läsk och ett fast literpris för popcorn. "
+            f"Liten meny ({_sv_tal(l1, 1)} l läsk + {_sv_tal(pop1, 1)} l popcorn) kostar {P1} kr. "
+            f"Stor meny ({_sv_tal(l2, 1)} l läsk + {_sv_tal(pop2, 1)} l popcorn) kostar {P2} kr. "
+            f"En Dejtmeny innehåller {n_l3} st {_sv_tal(l3_st, 1)} l läsk och {n_p3} st {_sv_tal(p3_st, 1)} l popcorn."
         )
         fraga = "Beräkna priset för en Dejtmeny."
 
@@ -495,9 +493,8 @@ def gen_menyer_ny_kombination() -> Uppgift:
 
         info_text = (
             f"Sanna tillverkar smycken av silverkedja och lås. Priset för ett smycke beror på "
-            f"kedjans längd (fast pris per meter) plus kostnaden för ett lås.\n\n"
-            f"* Ett armband med **{L1} cm** kedja och ett lås kostar **{P1} kr**.\n"
-            f"* Ett längre armband med **{L2} cm** kedja och ett lås kostar **{P2} kr**."
+            f"kedjans längd (fast pris per meter) plus kostnaden för ett lås. "
+            f"Ett armband med {L1} cm kedja och ett lås kostar {P1} kr, och ett längre armband med {L2} cm kedja och ett lås kostar {P2} kr."
         )
         fraga = f"Vad kostar ett halsband med {L3} cm kedja och ett lås?"
 
@@ -534,9 +531,9 @@ def gen_upphinnande_delstracka() -> Uppgift:
 
     info_text = (
         f"{namn_a} och {namn_b} ska båda köra bil samma sträcka från stad A till stad B. "
-        f"{namn_a} startar tidigare och har hunnit **{s0} km** från stad A när {namn_b} startar från stad A. "
-        f"{namn_a} håller medelhastigheten **{v1} km/h** och {namn_b} håller medelhastigheten **{v2} km/h**. "
-        f"Precis när {namn_b} kör om {namn_a} har de färdats **{k_text}** av hela sträckan mellan stad A och stad B."
+        f"{namn_a} startar tidigare och har hunnit {s0} km från stad A när {namn_b} startar från stad A. "
+        f"{namn_a} håller medelhastigheten {v1} km/h och {namn_b} håller medelhastigheten {v2} km/h. "
+        f"Precis när {namn_b} kör om {namn_a} har de färdats {k_text} av hela sträckan mellan stad A och stad B."
     )
     fraga = "Hur lång är hela sträckan mellan stad A och stad B?"
 
@@ -592,7 +589,6 @@ def gen_exponentiell_prognos_ar() -> Uppgift:
         ar_exakt = ar1 + int(math.floor(t_exakt))
         ar_3dec = ar1 + int(math.floor(t_3dec))
 
-        # Garanterar samma årtal oavsett om eleven använder exakt a eller 3 decimaler
         if ar_exakt == ar_3dec and 0.12 < frac_exakt < 0.45 and 0.12 < frac_3dec < 0.45:
             hittad = True
             break
@@ -605,7 +601,7 @@ def gen_exponentiell_prognos_ar() -> Uppgift:
         ar_exakt = ar1 + int(math.floor(t_exakt))
 
     info_text = (
-        f"{beskr} ökade från **{y1} {enhet}** år **{ar1}** till **{y2} {enhet}** år **{ar2}**. "
+        f"{beskr} ökade från {y1} {enhet} år {ar1} till {y2} {enhet} år {ar2}. "
         f"Anta att den årliga procentuella ökningen fortsätter att vara densamma."
     )
     fraga = f"Under vilket år når antalet/värdet {M} {enhet}?"
@@ -695,8 +691,8 @@ def gen_parabel_kast_eller_valv() -> Uppgift:
         info_text = (
             f"Arne kastar en pil vars bana följer en andragradsfunktion $y(x)$, där $y$ är pilens höjd "
             f"över marken (i meter) och $x$ är avståndet i sidled (i meter). "
-            f"Pilen lämnar handen vid $x = 0$ på höjden **{_sv_tal(h0, 2)} m** och når sin högsta höjd "
-            f"**{_sv_tal(h_max, 2)} m** efter **{d} m** i sidled."
+            f"Pilen lämnar handen vid $x = 0$ på höjden {_sv_tal(h0, 2)} m och når sin högsta höjd "
+            f"{_sv_tal(h_max, 2)} m efter {d} m i sidled."
         )
         fraga = f"På vilken höjd befinner sig pilen efter {x1} m i sidled?"
 
@@ -718,8 +714,8 @@ def gen_parabel_kast_eller_valv() -> Uppgift:
         fig = _skapa_parabel_figur(xs, ys, "Skiss av tunnelvalvet (ej skalenlig)", annoteringar)
 
         info_text = (
-            f"En tunnelöppning har formen av en parabel. Vid marknivå är tunneln **{B} m** bred, "
-            f"och i mitten är dess maximala höjd **{H} m**."
+            f"En tunnelöppning har formen av en parabel. Vid marknivå är tunneln {B} m bred, "
+            f"och i mitten är dess maximala höjd {H} m."
         )
         fraga = f"Hur högt är det till taket på avståndet {x1} m från den vänstra tunnelkanten?"
 
@@ -769,7 +765,7 @@ def gen_tidsomvandling_procent() -> Uppgift:
             ("Värdet på en mobiltelefon", "värdet"),
         ])
 
-    info_text = f"{foremal} {riktning} med **{_sv_tal(p, 1)} %** per **{period_ord}**."
+    info_text = f"{foremal} {riktning} med {_sv_tal(p, 1)} % per {period_ord}."
     fraga = f"Med hur många procent {riktning} {subst} på ett helt år?"
 
     return Uppgift(
@@ -807,10 +803,10 @@ def gen_offert_omkrets_area() -> Uppgift:
     P2 = c2 * O + d2 * A
 
     info_text = (
-        f"En kund ska beställa **{objekt}** och begär in två offerter. "
-        f"Priset i varje offert beror på omkretsen ({omkrets_mat}) och arean ({area_mat}):\n\n"
-        f"* **Företag 1:** {c1} kr/m för {omkrets_mat} + {d1} kr/m² för {area_mat} → totalt **{P1} kr**.\n"
-        f"* **Företag 2:** {c2} kr/m för {omkrets_mat} + {d2} kr/m² för {area_mat} → totalt **{P2} kr**."
+        f"En kund ska beställa {objekt} och begär in två offerter. "
+        f"Priset i varje offert beror på omkretsen ({omkrets_mat}) och arean ({area_mat}). "
+        f"Företag 1 tar {c1} kr/m för {omkrets_mat} och {d1} kr/m² för {area_mat}, vilket ger totalpriset {P1} kr. "
+        f"Företag 2 tar {c2} kr/m för {omkrets_mat} och {d2} kr/m² för {area_mat}, vilket ger totalpriset {P2} kr."
     )
     fraga = "Bestäm rektangelns kortsida och långsida (i meter)."
 
