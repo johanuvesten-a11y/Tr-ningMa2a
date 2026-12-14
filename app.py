@@ -87,6 +87,7 @@ st.sidebar.title("Matematik 2a")
 vald_kategori = st.sidebar.radio("Välj område:", list(KATEGORIER.keys()) + ["Blandat (Slumpas)"])
 if 'aktuell_kategori' not in st.session_state or st.session_state.aktuell_kategori != vald_kategori:
     st.session_state.aktuell_kategori = vald_kategori
+    st.session_state.niva = 1
     generera_ny_uppgift()
     st.rerun()
 
@@ -104,28 +105,32 @@ if st.session_state.aktuell_kategori == "Blandat (Slumpas)" and u.visnings_kateg
     st.caption(f"Område: {u.visnings_kategori} • Nivå {st.session_state.niva}")
 
 col_v, col_h = st.columns([1.2, 1], gap="large")
+
 with col_v:
+    if u.plotly_fig is not None:
+        st.plotly_chart(u.plotly_fig, use_container_width=True, config={'displayModeBar': False})
     if u.info_text:
         st.markdown(
-            f"<div style='font-size: 18px; color: #555;'>{formatera_html_matte(u.info_text)}</div>",
+            f"<div style='font-size: 18px; color: var(--text-color); line-height: 1.5;'>"
+            f"{formatera_html_matte(u.info_text)}</div>",
             unsafe_allow_html=True
         )
     if u.latex_text:
         st.latex(u.latex_text)
-    if u.info_box_text:
-        visa_infobox(u.info_box_text, u.info_box_style or "blue")
-    if u.plotly_fig is not None:
-        st.plotly_chart(u.plotly_fig, use_container_width=True, config={'displayModeBar': False})
+    if u.info_box_text and u.info_box_style:
+        visa_infobox(u.info_box_text, u.info_box_style)
 
 with col_h:
     st.subheader("Uppgift")
     if u.undertext:
         st.markdown(
-            f"<p style='font-size: 14px; color: #666;'><i>{formatera_html_matte(u.undertext)}</i></p>",
+            f"<p style='font-size: 14px; color: var(--text-color); opacity: 0.75;'>"
+            f"<i>{u.undertext}</i></p>",
             unsafe_allow_html=True
         )
     st.markdown(
-        f"<div style='font-size: 22px; font-weight: bold; color: #0056b3; margin-bottom: 20px;'>{formatera_html_matte(u.fraga)}</div>",
+        f"<div style='font-size: 22px; font-weight: bold; color: #2b7de9; margin-bottom: 20px;'>"
+        f"{formatera_html_matte(u.fraga)}</div>",
         unsafe_allow_html=True
     )
 
@@ -141,7 +146,7 @@ with col_h:
     else:
         with st.form(key=f"form_{uid}"):
             if u.input_typ == 'flera_text':
-                if u.flera_labels and len(u.flera_labels) >= len(u.ratt_svar):
+                if u.flera_labels:
                     labels = list(u.flera_labels)
                 elif u.svarstyp in ['ekvationssystem', 'punkt']:
                     labels = ["x =", "y ="]
@@ -157,9 +162,6 @@ with col_h:
                 st.text_input(label_txt, key=f"input_single_{uid}")
             elif u.input_typ == 'radio':
                 st.radio("Alternativ:", u.alternativ, index=None, key=f"input_single_{uid}")
-            elif u.input_typ == 'selectbox':
-                st.selectbox("Välj svar:", ["Välj svar..."] + list(u.alternativ), key=f"input_single_{uid}")
-
             if u.suffix and u.input_typ in ['text', 'flera_text']:
                 st.caption(f"Ange siffervärdet i {u.suffix} (du behöver inte skriva ut enheten).")
             st.form_submit_button("Rätta svar", use_container_width=True, on_click=hantera_svar)
@@ -181,9 +183,6 @@ with col_h:
                 st.warning("⚠️ Felaktigt format på svaret. Skriv eventuella bråk som t.ex. 3/2 eller i decimalform (1,5) i stället för blandad form.")
             elif status == 'tom':
                 st.warning("⚠️ Fyll i ett svar innan du rättar.")
-
             if st.button("Hoppa över / Nästa uppgift", use_container_width=True, key=f"skip_{uid}"):
                 generera_ny_uppgift()
                 st.rerun()
-
-
