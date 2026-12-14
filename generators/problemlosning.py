@@ -1222,3 +1222,11 @@ class Problemlosning_2:
     @staticmethod
     def generera(niva: int = 1, typ: Optional[str] = None) -> Uppgift:
         return generera_uppgift(niva=niva, typ=typ)
+
+def skapa_problemlosning_uppgift(niva: int = 1, typ: Optional[str] = None) -> Uppgift:
+    """Genererar en slumpmässig eller specifik problemlösningsuppgift för vald nivå."""
+    pool = GENERATORER_NIVA_1 if niva == 1 else GENERATORER_NIVA_2
+    if typ and typ in pool:
+        return pool[typ]()
+    vald_typ = random.choice(list(pool.keys()))
+    return pool[vald_typ]()
